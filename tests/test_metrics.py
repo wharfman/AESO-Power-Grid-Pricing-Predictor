@@ -26,3 +26,8 @@ def test_spike_precision_recall():
 
 def test_interval_coverage():
     assert metrics.interval_coverage([5, 15, 25], [0, 0, 0], [10, 20, 20]) == 2 / 3
+
+
+def test_brier_score():
+    assert metrics.brier_score([1, 0], [1.0, 0.0]) == 0.0
+    assert metrics.brier_score([1, 0], [0.5, 0.5]) == 0.25

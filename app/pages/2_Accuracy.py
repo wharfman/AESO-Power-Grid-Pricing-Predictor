@@ -29,7 +29,9 @@ st.plotly_chart(fig, width="stretch")
 st.subheader("All metrics")
 st.dataframe(m.round(3), hide_index=True)
 st.markdown(
-    "- **P10 to P90 coverage** should be about 80%. Below that, the ranges are too narrow.\n"
-    "- **Spike precision and recall** use P(spike) > 0.5 for the model. Spikes are rare "
-    "after 2024, so precision is blank when the model never crosses 0.5."
+    "- **P10 to P90 coverage** should be about 80%. Each month the band is widened or narrowed "
+    "by conformal calibration on the last 90 days of training data.\n"
+    "- **Spike precision and recall** use the model's alert threshold, chosen each month on the "
+    "same 90 days to maximize F1. **Spike Brier** scores the probabilities without a threshold "
+    "(lower is better)."
 )

@@ -29,7 +29,8 @@ def walk_forward(data: pd.DataFrame) -> pd.DataFrame:
         train, test = data[month < m], data[month == m]
         preds = predict(fit(train), test)
         out.append(test[["issue_time", "horizon_h", "pool_price", "spike"]].join(preds))
-        print(f"{m}: trained on {len(train):,}, tested {len(test):,}")
+        print(f"{m}: trained on {len(train):,}, tested {len(test):,}, "
+              f"band adjust {preds.interval_adjust.iloc[0]:+.1f}, spike threshold {preds.spike_threshold.iloc[0]:.3f}")
     result = pd.concat(out)
     test_rows = data.loc[result.index]
     result["same_hour_yesterday"] = baselines.same_hour_yesterday(test_rows)
@@ -45,7 +46,7 @@ def score_by_year(pred: pd.DataFrame) -> pd.DataFrame:
         for name, point in [("model (P50)", g["p50"]), ("same hour yesterday", g["same_hour_yesterday"]),
                             ("same hour last week", g["same_hour_last_week"])]:
             is_model = name.startswith("model")
-            spike_pred = g["p_spike"] > 0.5 if is_model else point > SPIKE_THRESHOLD
+            spike_pred = g["spike_alert"] == 1 if is_model else point > SPIKE_THRESHOLD
             precision, recall = metrics.spike_precision_recall(g["spike"], spike_pred)
             rows.append({
                 "year": y,
@@ -58,6 +59,7 @@ def score_by_year(pred: pd.DataFrame) -> pd.DataFrame:
                 "spike_hours": int(g["spike"].sum()),
                 "spike_precision": precision,
                 "spike_recall": recall,
+                "spike_brier": metrics.brier_score(g["spike"], g["p_spike"]) if is_model else None,
             })
     return pd.DataFrame(rows)
 

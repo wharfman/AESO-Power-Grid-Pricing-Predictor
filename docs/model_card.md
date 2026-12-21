@@ -10,6 +10,12 @@ scikit-learn `HistGradientBoostingRegressor(loss="quantile")`, one per quantile,
 plus an isotonic-calibrated `HistGradientBoostingClassifier` for spikes.
 Quantiles are sorted to prevent crossing and clipped to the $0 to $999.99 market bounds.
 
+Calibration: the last 90 days of each training set are held out from a first fit.
+On them, (1) conformalized quantile regression sets how much to widen or narrow
+the P10 to P90 band for 80% coverage, and (2) the P(spike) alert threshold is set
+to maximize F1. The models are then refit on all the training data and keep both
+settings.
+
 ## Features (all known at issue time)
 - Calendar: local hour, day of week, month, weekend, DST, forecast horizon.
 - AESO load forecast; AESO wind forecast (most likely, min to max spread, capacity);
@@ -28,22 +34,34 @@ to December 2026. Wind and solar start in 2022, so that is the training start.
 Walk-forward backtest: each month from January 2023 is forecast by a model
 trained only on earlier months (expanding window). Reported by year.
 Metrics: MAE, average pinball loss over P10/P50/P90, P10 to P90 coverage, spike
-precision and recall. No MAPE: up to 11% of hours settle at $0.
+precision and recall at the alert threshold, and spike Brier score. No MAPE: up to 11% of hours settle at $0.
 
 | Year | Mean price | Model MAE | Same hour yesterday | Same hour last week | P10 to P90 coverage |
 |---|---|---|---|---|---|
-| 2023 | $133.6 | 81.3 | 112.7 | 134.1 | 54% |
-| 2024 | $62.8 | 41.6 | 53.8 | 68.1 | 57% |
-| 2025 | $43.7 | 28.2 | 45.6 | 49.5 | 62% |
-| 2026 (to Dec 21) | $33.5 | 20.9 | 34.5 | 39.0 | 67% |
+| 2023 | $133.6 | 81.3 | 112.7 | 134.1 | 82% |
+| 2024 | $62.8 | 41.6 | 53.8 | 68.1 | 83% |
+| 2025 | $43.7 | 28.2 | 45.6 | 49.5 | 82% |
+| 2026 (to Dec 21) | $33.5 | 20.9 | 34.5 | 39.0 | 82% |
+
+Spike alerts (price > $200/MWh). The baseline alerts when yesterday's same hour was a spike.
+
+| Year | Spike hours | Model precision | Model recall | Baseline precision / recall | Model Brier | Constant-rate Brier* |
+|---|---|---|---|---|---|---|
+| 2023 | 1,541 | 37% | 77% | 40% / 40% | 0.135 | 0.145 |
+| 2024 | 503 | 32% | 43% | 35% / 35% | 0.046 | 0.054 |
+| 2025 | 255 | 17% | 40% | 18% / 18% | 0.029 | 0.028 |
+| 2026 | 171 | 3% | 13% | 14% / 14% | 0.028 | 0.020 |
+
+\*Brier score of predicting that year's actual spike rate every hour (uses hindsight; a reference, not a baseline).
 
 Full table: `artifacts/backtest_metrics.csv` (regenerate with `python -m models.backtest`).
 
 ## Limitations
-- **Ranges are too narrow.** P10 to P90 should hold about 80% of actual prices; it holds 54 to 67%.
-- **Spike threshold.** Spikes fell from 18% of hours (2023) to 2% (2026). P(spike)
-  never exceeded 0.5 in 2025 to 2026, so at a 0.5 cutoff the model flags no spikes
-  (recall 0). The cutoff needs to suit the rarer spikes.
+- **Spike probabilities are too high since 2025.** Spikes fell from 18% of hours (2023)
+  to 2% (2026), but the classifier learns from all years since 2022: in 2026 its
+  average P(spike) is 7% against an actual 2%. Its Brier score is no better than a
+  constant rate in 2025 and worse in 2026, and its alerts lose to the
+  same-hour-yesterday baseline in 2026.
 - **Unknown wind and solar forecast horizon.** AESO's yearly files hold one forecast
   per hour without an issue time. If it was made less than 24 hours ahead, the
   backtest is somewhat optimistic. The same applies to AESO's load forecast.

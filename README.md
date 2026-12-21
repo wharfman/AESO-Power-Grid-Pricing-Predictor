@@ -25,10 +25,10 @@ data. Mean absolute error, $/MWh (lower is better):
 | 2025 | $43.7 | **28.2** | 45.6 | 49.5 |
 | 2026 (to Dec 21) | $33.5 | **20.9** | 34.5 | 39.0 |
 
-The model beats both baselines by 23 to 39% every year. Known gaps: the P10 to P90
-range holds 54 to 67% of prices instead of about 80%, and the spike probability
-needs a lower alert threshold now that spikes are rare. See the
-[model card](docs/model_card.md).
+The model beats both baselines by 23 to 39% every year, and its conformally
+calibrated P10 to P90 range holds 82 to 83% of actual prices (target 80%). Known gap:
+the spike probability is too high now that spikes are rare (2% of hours in 2026), so
+spike alerts lose to the naive baseline in 2026. See the [model card](docs/model_card.md).
 
 ## How it works
 | Folder | Purpose |

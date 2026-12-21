@@ -28,6 +28,11 @@ def spike_precision_recall(is_spike, predicted_spike) -> tuple[float, float]:
     return float(precision), float(recall)
 
 
+def brier_score(is_spike, p_spike) -> float:
+    """Mean squared error of spike probabilities; no alert threshold needed."""
+    return float(np.mean((np.asarray(p_spike) - np.asarray(is_spike, dtype=float)) ** 2))
+
+
 def interval_coverage(y_true, p10, p90) -> float:
     """Share of hours inside the P10 to P90 band (target: 0.80)."""
     y = np.asarray(y_true)
