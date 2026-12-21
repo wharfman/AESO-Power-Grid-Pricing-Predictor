@@ -1,8 +1,9 @@
-"""Simple baselines the model must beat.
+"""Simple baselines the model must beat, built from point-in-time features.
 
-- same_hour_yesterday: price 24 hours earlier
-- same_hour_last_week: price 168 hours earlier
-- aeso_forecast: AESO's own forecast, compared only at the 2-hour horizon
+- same_hour_yesterday: price 24 hours earlier. On the 25-hour fall-back day the
+  last target hour's lag falls after issue time, so it uses the last known price.
+- same_hour_last_week: price 168 hours earlier.
+AESO's own price forecast is short-horizon, so it is not a 24-hour baseline.
 """
 
 from __future__ import annotations
@@ -10,9 +11,9 @@ from __future__ import annotations
 import pandas as pd
 
 
-def same_hour_yesterday(prices: pd.Series) -> pd.Series:
-    raise NotImplementedError
+def same_hour_yesterday(features: pd.DataFrame) -> pd.Series:
+    return features["price_lag_24h"].fillna(features["price_last"])
 
 
-def same_hour_last_week(prices: pd.Series) -> pd.Series:
-    raise NotImplementedError
+def same_hour_last_week(features: pd.DataFrame) -> pd.Series:
+    return features["price_lag_168h"]

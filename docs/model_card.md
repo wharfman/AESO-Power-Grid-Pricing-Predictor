@@ -1,10 +1,51 @@
 # Model card
 
-- **Task:** 24-hour-ahead hourly Alberta pool price; P10/P50/P90 and P(price > $200/MWh).
-- **Model:** scikit-learn HistGradientBoosting (quantile regressors + calibrated classifier).
-- **Training data:** TBD
-- **Evaluation:** rolling-window backtest, reported by year. MAE, pinball loss,
-  interval coverage, spike precision and recall. No MAPE (zero-price hours).
-- **Baselines:** same hour yesterday, same hour last week; AESO forecast at 2h only.
-- **Results:** TBD
-- **Limitations:** TBD (see market_notes.md on locational pricing).
+## Task
+Day-ahead hourly Alberta pool price. A forecast is issued at local midnight
+(America/Edmonton) for every hour of that day: 23, 24 or 25 hours depending on
+daylight saving. Outputs per hour: P10, P50, P90 and P(price > $200/MWh).
+
+## Model
+scikit-learn `HistGradientBoostingRegressor(loss="quantile")`, one per quantile,
+plus an isotonic-calibrated `HistGradientBoostingClassifier` for spikes.
+Quantiles are sorted to prevent crossing and clipped to the $0 to $999.99 market bounds.
+
+## Features (all known at issue time)
+- Calendar: local hour, day of week, month, weekend, DST, forecast horizon.
+- AESO load forecast; AESO wind forecast (most likely, min to max spread, capacity);
+  AESO solar forecast; net load forecast (load minus wind minus solar).
+- Price history settled before issue time: same hour 24h and 168h earlier, last
+  price, 24h mean and max, 168h mean, share of $0 hours in the past week.
+
+Not used: actual load, wind or solar; AESO's price forecast (short-horizon);
+merit order (~60-day publication lag); AECO gas (no free daily source yet).
+
+## Data
+AESO API (pool price, load) and AESO yearly wind and solar files, January 2022
+to December 2026. Wind and solar start in 2022, so that is the training start.
+
+## Evaluation
+Walk-forward backtest: each month from January 2023 is forecast by a model
+trained only on earlier months (expanding window). Reported by year.
+Metrics: MAE, average pinball loss over P10/P50/P90, P10 to P90 coverage, spike
+precision and recall. No MAPE: up to 11% of hours settle at $0.
+
+| Year | Mean price | Model MAE | Same hour yesterday | Same hour last week | P10 to P90 coverage |
+|---|---|---|---|---|---|
+| 2023 | $133.6 | 81.3 | 112.7 | 134.1 | 54% |
+| 2024 | $62.8 | 41.6 | 53.8 | 68.1 | 57% |
+| 2025 | $43.7 | 28.2 | 45.6 | 49.5 | 62% |
+| 2026 (to Dec 21) | $33.5 | 20.9 | 34.5 | 39.0 | 67% |
+
+Full table: `artifacts/backtest_metrics.csv` (regenerate with `python -m models.backtest`).
+
+## Limitations
+- **Ranges are too narrow.** P10 to P90 should hold about 80% of actual prices; it holds 54 to 67%.
+- **Spike threshold.** Spikes fell from 18% of hours (2023) to 2% (2026). P(spike)
+  never exceeded 0.5 in 2025 to 2026, so at a 0.5 cutoff the model flags no spikes
+  (recall 0). The cutoff needs to suit the rarer spikes.
+- **Unknown wind and solar forecast horizon.** AESO's yearly files hold one forecast
+  per hour without an issue time. If it was made less than 24 hours ahead, the
+  backtest is somewhat optimistic. The same applies to AESO's load forecast.
+- **No fuel price.** AECO gas is not an input yet; price lags carry the gas level.
+- **Single pool price.** See market_notes.md on locational pricing.

@@ -8,24 +8,27 @@ from __future__ import annotations
 
 import numpy as np
 
-SPIKE_THRESHOLD = 200.0  # CAD/MWh
+
+def mae(y_true, y_pred) -> float:
+    return float(np.mean(np.abs(np.asarray(y_true) - np.asarray(y_pred))))
 
 
-def mae(y_true: np.ndarray, y_pred: np.ndarray) -> float:
-    raise NotImplementedError
+def pinball_loss(y_true, y_pred, quantile: float) -> float:
+    diff = np.asarray(y_true) - np.asarray(y_pred)
+    return float(np.mean(np.maximum(quantile * diff, (quantile - 1) * diff)))
 
 
-def pinball_loss(y_true: np.ndarray, y_pred: np.ndarray, quantile: float) -> float:
-    raise NotImplementedError
+def spike_precision_recall(is_spike, predicted_spike) -> tuple[float, float]:
+    """Precision and recall for spike hours. NaN when undefined (no predicted / no actual spikes)."""
+    actual = np.asarray(is_spike, dtype=bool)
+    pred = np.asarray(predicted_spike, dtype=bool)
+    tp = np.sum(actual & pred)
+    precision = tp / pred.sum() if pred.sum() else float("nan")
+    recall = tp / actual.sum() if actual.sum() else float("nan")
+    return float(precision), float(recall)
 
 
-def spike_precision_recall(
-    y_true: np.ndarray, p_spike: np.ndarray, threshold: float = 0.5
-) -> tuple[float, float]:
-    """Precision and recall for hours with price > SPIKE_THRESHOLD."""
-    raise NotImplementedError
-
-
-def interval_coverage(y_true: np.ndarray, p10: np.ndarray, p90: np.ndarray) -> float:
+def interval_coverage(y_true, p10, p90) -> float:
     """Share of hours inside the P10 to P90 band (target: 0.80)."""
-    raise NotImplementedError
+    y = np.asarray(y_true)
+    return float(np.mean((y >= np.asarray(p10)) & (y <= np.asarray(p90))))

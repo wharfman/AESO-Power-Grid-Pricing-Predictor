@@ -1,0 +1,7 @@
+# Run dbt from the repo root: dbt build --project-dir transform --profiles-dir transform
+alberta_power:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('WAREHOUSE_PATH', 'data/warehouse.duckdb') }}"

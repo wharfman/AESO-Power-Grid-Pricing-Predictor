@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: main
+    description: Raw tables written by ingest/aeso.py (hour_start_utc is naive UTC hour-beginning).
+    tables:
+      - name: raw_pool_price
+      - name: raw_load
+      - name: raw_wind
+      - name: raw_solar

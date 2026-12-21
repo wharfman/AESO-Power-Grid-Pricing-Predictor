@@ -24,7 +24,6 @@ artifacts/*
 transform/target/
 transform/dbt_packages/
 transform/logs/
-transform/profiles.yml
 
 # Power BI temp files
 powerbi/~$*.pbix
@@ -34,3 +33,4 @@ powerbi/~$*.pbix
 Thumbs.db
 .vscode/
 .idea/
+transform/.user.yml

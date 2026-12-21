@@ -1,7 +1,0 @@
-# Copy to transform/profiles.yml (gitignored).
-alberta_power:
-  target: dev
-  outputs:
-    dev:
-      type: duckdb
-      path: ../data/warehouse.duckdb

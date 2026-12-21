@@ -29,7 +29,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["ingest", "features", "models", "decision"]
+packages = ["ingest", "features", "models", "decision", "app"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
