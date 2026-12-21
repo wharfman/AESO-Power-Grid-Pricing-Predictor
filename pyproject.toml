@@ -1,0 +1,39 @@
+[project]
+name = "alberta-power-forecast"
+version = "0.1.0"
+description = "24-hour Alberta pool price forecasts and a cogeneration decision tool for gas-fired and oil sands power users."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "scikit-learn>=1.5",
+    "requests>=2.32",
+    "python-dotenv>=1.0",
+    "duckdb>=1.1",
+    "pyarrow>=16",
+    "streamlit>=1.38",
+    "plotly>=5.24",
+    "joblib>=1.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.6",
+    "dbt-duckdb>=1.8",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["ingest", "features", "models", "decision"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

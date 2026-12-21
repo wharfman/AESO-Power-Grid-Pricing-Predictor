@@ -1,0 +1,14 @@
+name: alberta_power
+version: "0.1.0"
+config-version: 2
+profile: alberta_power
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+models:
+  alberta_power:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

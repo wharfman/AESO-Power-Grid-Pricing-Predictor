@@ -1,0 +1,28 @@
+name: daily-forecast
+
+# Phase 2 (live pipeline). Uncomment the schedule once models/predict.py is implemented.
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "0 14 * * *"   # 07:00 MST; issue the next 24h forecast
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Ingest
+        env:
+          AESO_API_KEY: ${{ secrets.AESO_API_KEY }}
+        run: python -m ingest.aeso --mode incremental
+      - name: Transform
+        run: dbt build --project-dir transform --profiles-dir transform
+      - name: Predict and store forecast
+        run: python -m models.predict
+      - name: Score yesterday's forecast (accuracy tracker)
+        run: python -m models.backtest --score-live

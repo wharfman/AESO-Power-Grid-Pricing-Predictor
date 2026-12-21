@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: stg_pool_price
+    description: Hourly Alberta pool price.
+    columns:
+      - name: hour_start_utc
+        tests: [unique, not_null]
+      - name: pool_price
+        description: CAD/MWh. Bounded by the $0 floor and $999.99 cap.
+  - name: fct_hourly_market
+    description: Hourly market fact table.
+    columns:
+      - name: hour_start_utc
+        tests: [unique, not_null]

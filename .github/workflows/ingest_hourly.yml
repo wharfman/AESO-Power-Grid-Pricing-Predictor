@@ -1,0 +1,25 @@
+name: hourly-ingest
+
+# Phase 2 (live pipeline). Uncomment the schedule once ingest/ is implemented.
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "10 * * * *"   # 10 min past each hour (UTC); AESO settles the prior hour
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e .
+      - name: Pull latest AESO, weather and gas data
+        env:
+          AESO_API_KEY: ${{ secrets.AESO_API_KEY }}
+        run: |
+          python -m ingest.aeso --mode incremental
+          python -m ingest.weather --mode incremental
+          python -m ingest.gas --mode incremental
