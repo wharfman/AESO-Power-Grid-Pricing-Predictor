@@ -1,1 +1,1 @@
-"""Raw data ingestion: AESO market data, weather forecasts and AECO gas prices."""
+"""Raw data ingestion: AESO market data and AESO wind/solar files."""
