@@ -15,4 +15,5 @@ ref table 'Gas Price'
 ref table 'Gas Source'
 ref table VOM
 ref table 'Flexible Load'
+ref table 'Live Forecasts'
 

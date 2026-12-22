@@ -1,12 +1,13 @@
 # Power BI report
 
-The main frontend: a Power BI Project (`AlbertaPower.pbip`) with four pages.
+The main frontend: a Power BI Project (`AlbertaPower.pbip`) with five pages.
 
 | Page | Shows |
 |---|---|
 | Overview | MAE of the forecast vs same hour yesterday by month and year, skill, P10-P90 coverage. Year slicer. |
 | Day forecast | P10/P50/P90, actual and baseline by hour ending; spike probability. Average over the selected dates, or one day. |
 | Accuracy | Backtest metrics by year and method; the pass/fail scorecard with Result and grouping slicers. |
+| Live | Live forecasts from the forecast API (`dotnet/AlbertaPower.Api`): P10/P50/P90 vs settled price by local hour, live MAE vs same hour yesterday on scorable hours. Empty when the API is not reachable. |
 | Cogeneration | What-if sliders for the site (load, turbine min/max, heat rate, gas, O&M, flexible load); dollars saved by planning from our forecast vs same hour yesterday vs perfect foresight; cumulative and yearly savings; hourly pool position and price vs fuel cost. |
 
 ## Open it
@@ -27,6 +28,13 @@ The main frontend: a Power BI Project (`AlbertaPower.pbip`) with four pages.
 
 To update: run the export again (it picks up new live forecasts from the `data` branch),
 then Refresh.
+
+## Live page and the forecast API
+
+The `Live Forecasts` table calls `GET api/forecasts` on the `ApiBaseUrl` parameter
+(default `http://localhost:5080/`, the API run locally with
+`dotnet run --project dotnet/AlbertaPower.Api`). Start the API before refreshing. If the API cannot be reached the table is empty and the rest still refreshes.
+The first refresh asks how to connect to the URL: choose Anonymous.
 
 ## How it is built
 

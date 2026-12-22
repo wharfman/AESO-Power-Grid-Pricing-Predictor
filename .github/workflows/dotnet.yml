@@ -1,0 +1,24 @@
+name: dotnet
+
+# Build and test the .NET solution (forecast API and shared library).
+on:
+  push:
+    branches: [main]
+    paths: ["dotnet/**", ".github/workflows/dotnet.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["dotnet/**", ".github/workflows/dotnet.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet test dotnet/AlbertaPower.slnx -c Release

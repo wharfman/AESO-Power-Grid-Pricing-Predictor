@@ -34,3 +34,7 @@ Thumbs.db
 .idea/
 transform/.user.yml
 live_data/
+
+# .NET
+dotnet/**/bin/
+dotnet/**/obj/

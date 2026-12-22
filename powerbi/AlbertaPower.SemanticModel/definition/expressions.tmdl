@@ -2,3 +2,6 @@
 /// Transform data > Edit parameters if the repo lives elsewhere.
 expression DataFolder = "C:\Projects\AESO-Power-Grid-Pricing-Predictor\powerbi\data" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
 
+/// Base URL of the forecast API (dotnet/AlbertaPower.Api), ending in a slash. Local default:
+/// `dotnet run --project dotnet/AlbertaPower.Api`. Set it to the Azure App Service URL once deployed.
+expression ApiBaseUrl = "http://localhost:5080/" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]

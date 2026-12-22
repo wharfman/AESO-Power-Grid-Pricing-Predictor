@@ -69,6 +69,7 @@ gas price, or your own daily AECO prices on the Cogeneration page.
 | `models/` | Baselines, scikit-learn quantile models, walk-forward backtest |
 | `decision/` | Spark spread, dispatch, savings |
 | `powerbi/` | Power BI report (PBIP: TMDL model, PBIR pages) and its CSV export |
+| `dotnet/` | C#/.NET 10: ASP.NET Core API over the DuckDB warehouse and live forecasts, xUnit tests |
 | `app/` | Streamlit app (live forecasts, site calculator with daily gas prices) |
 | `tests/` | Leakage, daylight-saving and metric tests |
 | `docs/` | [Data dictionary](docs/data_dictionary.md), [model card](docs/model_card.md), [market notes](docs/market_notes.md) |
@@ -91,6 +92,27 @@ page reads it from there. Late or incomplete forecasts are shown but not scored.
 To enable: add the repository secret `AESO_API_KEY` (Settings → Secrets and
 variables → Actions). To publish the app, deploy `app/Home.py` on
 [Streamlit Community Cloud](https://streamlit.io/cloud).
+
+## Forecast API (.NET)
+`dotnet/` holds a C# solution (.NET 10), run locally:
+- **`AlbertaPower.Api`** (ASP.NET Core minimal API, OpenAPI at `/openapi/v1.json`):
+  - `GET /api/market?from=&to=`: settled hours from the DuckDB warehouse
+    (`fct_hourly_market`: price, load, wind/solar, outages), UTC dates, read-only;
+  - `GET /api/forecasts`, `/api/forecasts/latest`, `/api/forecasts/{date}`: live forecasts
+    from the tracker files on the `data` branch;
+  - `GET /api/accuracy`: live MAE vs same hour yesterday on scorable hours.
+
+  The Power BI **Live** page reads the forecast endpoints.
+- **`AlbertaPower.Core`** (shared) and **`AlbertaPower.Tests`** (xUnit: a real tracker
+  file as fixture, a temporary DuckDB warehouse, the scoring rule, the API endpoints).
+
+```bash
+dotnet test dotnet/AlbertaPower.slnx
+dotnet run --project dotnet/AlbertaPower.Api      # http://localhost:5080/api/market?from=2026-12-01
+```
+The warehouse path is `Warehouse:Path` in `appsettings.json` (relative to the API
+project folder). The API opens the file read-only per request; it cannot open it while a
+Python backfill or `dbt build` is writing. `.github/workflows/dotnet.yml` runs the tests.
 
 ## Quick start
 ```bash
