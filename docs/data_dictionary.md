@@ -20,3 +20,14 @@ value becomes available; it decides whether the value can be a model input.
 
 Derived features are listed in `features/build.py` (`FEATURE_COLUMNS`) and the
 [model card](model_card.md).
+
+`data/gas_reference_monthly.csv` (`ingest/gas_reference.py`): one row per month, from
+the Government of Alberta's *Monthly reference price calculations* (Open Government
+Licence - Alberta). Used only by the cogeneration calculations, never as a model input.
+
+| Column | Units | Meaning |
+|---|---|---|
+| month | first day of month | gas month |
+| market_price | CAD/GJ | Alberta Market Price from NGX (NIT); the site's gas price |
+| reference_price | CAD/GJ | Gas Reference Price: market price less intra-Alberta transport (royalties) |
+| source | URL | the month's PDF |

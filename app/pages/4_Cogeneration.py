@@ -1,7 +1,7 @@
 """Cogeneration and load page.
 
-User inputs: site load, turbine range, heat rate, gas price (one value or own daily
-AECO CSV), flexible load. Shows: the hourly plan for a day (generate / buy / sell /
+User inputs: site load, turbine range, heat rate, gas price (monthly Alberta market
+price, one value, or own daily AECO CSV), flexible load. Shows: the hourly plan for a day (generate / buy / sell /
 shift) and dollars saved by following the forecast vs the baseline and vs perfect foresight.
 """
 
@@ -14,7 +14,7 @@ import streamlit as st
 from app.data import ACTUAL, BASELINE, LAYOUT, MODEL, all_forecasts
 from decision.dispatch import DEFAULT_GAS, DEFAULT_SITE
 from decision.savings import compare_strategies, plans, summarize
-from decision.spark_spread import fuel_cost, gas_by_hour, read_daily_gas
+from decision.spark_spread import fuel_cost, gas_by_hour, monthly_gas_daily, read_daily_gas
 
 st.set_page_config(page_title="Cogeneration", layout="wide")
 st.title("Cogeneration and Load")
@@ -34,10 +34,12 @@ with st.sidebar:
     shift_hours = st.number_input("Hours of flexible load to move per day", 0, 12,
                                   value=d.shift_hours)
     st.header("Gas")
-    gas_default = st.number_input("AECO gas ($/GJ)", 0.0, value=DEFAULT_GAS, step=0.1)
+    monthly = st.radio("Gas price", ["Monthly Alberta market price", "Fixed"]) != "Fixed"
+    gas_fixed = st.number_input("Fixed gas price ($/GJ)", 0.0, value=DEFAULT_GAS, step=0.1,
+                                disabled=monthly)
     upload = st.file_uploader("Own daily AECO prices (CSV: date, price)", type="csv",
-                              help="Gas day starts 08:00 Alberta time. Days not in the file "
-                                   "use the value above.")
+                              help="Gas day starts 08:00 Alberta time. Days in the file replace "
+                                   "the price chosen above.")
 try:
     site = replace(d, site_load_mw=load, turbine_min_mw=tmin, turbine_max_mw=tmax,
                    heat_rate_gj_per_mwh=heat_rate, vom_per_mwh=vom, flexible_load_mw=flex,
@@ -49,11 +51,19 @@ except ValueError as e:
 
 
 pred = all_forecasts()
-gas = gas_by_hour(pred.index, daily_gas, gas_default)
-if daily_gas is not None:
-    st.caption(f"Daily gas file: {len(daily_gas)} days, "
-               f"{gas.ne(gas_default).mean():.0%} of hours priced from it.")
 local = pred.index.tz_convert("America/Edmonton")
+if monthly:
+    gas = gas_by_hour(pred.index, monthly_gas_daily(max(local.date)), gas_fixed)
+    st.caption("Gas: monthly Alberta market price (NIT, from NGX) published by the Government "
+               "of Alberta (Monthly reference price calculations, Open Government Licence - "
+               "Alberta). Months not yet published use the latest one.")
+else:
+    gas = pd.Series(gas_fixed, index=pred.index)
+if daily_gas is not None:
+    from_file = gas_by_hour(pred.index, daily_gas, float("nan"))
+    gas = from_file.fillna(gas)
+    st.caption(f"Daily gas file: {len(daily_gas)} days, "
+               f"{from_file.notna().mean():.0%} of hours priced from it.")
 
 # --- One day's plan -------------------------------------------------------------
 st.subheader("Plan for a day")
@@ -147,6 +157,6 @@ with st.expander("How the plan is made"):
 - **Price signal:** our forecast uses P50 for the turbine and spike probability to
   pick hours to leave; the baseline uses the same hour yesterday for both; perfect
   foresight uses actual prices (the most any plan of this form can save).
-- Every plan pays actual pool prices and the same gas price. Costs are energy only:
+- Every plan pays actual pool prices and the same gas price for each hour. Costs are energy only:
   no transmission, demand charges, carbon (TIER) or steam value.
 """)

@@ -33,11 +33,18 @@ change. Effects on this project:
   from 2021, but for wind only from 2024.
 - **AECO daily gas price:** no ingested source (decided December 2026). The daily
   AECO index belongs to ICE NGX and is licensed through NGX, NGI and Platts; free
-  pages show only the current price with no history or reuse rights, and the free
-  Alberta government energy-price series is monthly and ends in 2015. The
-  cogeneration page takes one $/GJ value, or the user's own daily AECO CSV
-  (`date`, `price`; gas day 08:00 to 08:00 Alberta time) from their NGX or broker
-  feed. Gas is still not a model input.
+  pages (for example Gas Alberta's) show only the current and prior month, with no
+  download or reuse rights. The user's own daily AECO CSV (`date`, `price`; gas day
+  08:00 to 08:00 Alberta time) can still be uploaded on the cogeneration page.
+- **Monthly gas price (used):** the Government of Alberta's *Monthly reference price
+  calculations* (open.alberta.ca, one PDF a month from 2018, Open Government Licence -
+  Alberta) give the monthly "Alberta Market Price from NGX" (NIT, $/GJ) and the Gas
+  Reference Price (market price less intra-Alberta transport; royalty field price).
+  `ingest/gas_reference.py` writes both to `data/gas_reference_monthly.csv`; the
+  cogeneration calculations use the market price as the site's gas cost. Each PDF
+  appears about seven weeks after its month, so the latest months repeat the last
+  published price. Monthly averages miss intra-month gas spikes. Gas is still not a
+  model input.
 
 ## Restructured Energy Market: locational pricing
 The single pool price is expected to be replaced by locational prices (MSA

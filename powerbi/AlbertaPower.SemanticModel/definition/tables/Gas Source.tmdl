@@ -1,0 +1,16 @@
+/// Gas price source for the cogeneration measures: monthly Alberta market price
+/// (Government of Alberta open data) or the fixed Gas Price slider.
+table 'Gas Source'
+
+	/// True unless "Fixed (slider)" is selected.
+	measure 'Use Monthly Gas' = SELECTEDVALUE ( 'Gas Source'[Gas Source], "Monthly Alberta price" ) = "Monthly Alberta price"
+
+	column 'Gas Source'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: [Gas Source]
+
+	partition 'Gas Source' = calculated
+		mode: import
+		source = DATATABLE ( "Gas Source", STRING, { { "Monthly Alberta price" }, { "Fixed (slider)" } } )
+

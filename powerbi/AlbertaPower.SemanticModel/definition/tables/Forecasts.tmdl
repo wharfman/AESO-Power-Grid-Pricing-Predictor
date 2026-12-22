@@ -97,14 +97,23 @@ table Forecasts
 		formatString: 0%
 		displayFolder: Profile
 
+	/// Gas price used, $/GJ: average monthly Alberta market price over the selection,
+	/// or the fixed slider value.
+	measure 'Gas Price Used' = IF ( [Use Monthly Gas], AVERAGE ( Forecasts[gas_monthly] ), [Gas Price Value] )
+		formatString: 0.00
+		displayFolder: Cogeneration
+
 	/// Cost to generate one MWh: heat rate x gas + variable O&M, $/MWh.
-	measure 'Fuel Cost' = [Heat Rate Value] * [Gas Price Value] + [VOM Value]
+	measure 'Fuel Cost' = [Heat Rate Value] * [Gas Price Used] + [VOM Value]
 		formatString: 0.00
 		displayFolder: Cogeneration
 
 	/// Site energy cost when the plan follows our forecast (P50 decides the turbine).
 	measure 'Cost: Our Forecast' =
-			VAR _fuel = [Fuel Cost]
+			VAR _hr = [Heat Rate Value]
+			VAR _vom = [VOM Value]
+			VAR _fixed = [Gas Price Value]
+			VAR _monthly = [Use Monthly Gas]
 			VAR _min = [Turbine Min Value]
 			VAR _max = [Turbine Max Value]
 			VAR _load = [Site Load Value]
@@ -112,6 +121,7 @@ table Forecasts
 			RETURN
 			    SUMX (
 			        FILTER ( Forecasts, NOT ISBLANK ( Forecasts[pool_price] ) ),
+			        VAR _fuel = _hr * IF ( _monthly, Forecasts[gas_monthly], _fixed ) + _vom
 			        VAR _gen = IF ( Forecasts[p50] > _fuel, _max, _min )
 			        RETURN _gen * _fuel + ( _load + _flex * Forecasts[shift_forecast] - _gen ) * Forecasts[pool_price]
 			    )
@@ -120,7 +130,10 @@ table Forecasts
 
 	/// Site energy cost when the plan follows the same hour yesterday.
 	measure 'Cost: Baseline' =
-			VAR _fuel = [Fuel Cost]
+			VAR _hr = [Heat Rate Value]
+			VAR _vom = [VOM Value]
+			VAR _fixed = [Gas Price Value]
+			VAR _monthly = [Use Monthly Gas]
 			VAR _min = [Turbine Min Value]
 			VAR _max = [Turbine Max Value]
 			VAR _load = [Site Load Value]
@@ -128,6 +141,7 @@ table Forecasts
 			RETURN
 			    SUMX (
 			        FILTER ( Forecasts, NOT ISBLANK ( Forecasts[pool_price] ) ),
+			        VAR _fuel = _hr * IF ( _monthly, Forecasts[gas_monthly], _fixed ) + _vom
 			        VAR _gen = IF ( Forecasts[same_hour_yesterday] > _fuel, _max, _min )
 			        RETURN _gen * _fuel + ( _load + _flex * Forecasts[shift_baseline] - _gen ) * Forecasts[pool_price]
 			    )
@@ -136,7 +150,10 @@ table Forecasts
 
 	/// Site energy cost with actual prices known in advance: the lowest any plan can reach.
 	measure 'Cost: Perfect Foresight' =
-			VAR _fuel = [Fuel Cost]
+			VAR _hr = [Heat Rate Value]
+			VAR _vom = [VOM Value]
+			VAR _fixed = [Gas Price Value]
+			VAR _monthly = [Use Monthly Gas]
 			VAR _min = [Turbine Min Value]
 			VAR _max = [Turbine Max Value]
 			VAR _load = [Site Load Value]
@@ -144,6 +161,7 @@ table Forecasts
 			RETURN
 			    SUMX (
 			        FILTER ( Forecasts, NOT ISBLANK ( Forecasts[pool_price] ) ),
+			        VAR _fuel = _hr * IF ( _monthly, Forecasts[gas_monthly], _fixed ) + _vom
 			        VAR _gen = IF ( Forecasts[pool_price] > _fuel, _max, _min )
 			        RETURN _gen * _fuel + ( _load + _flex * Forecasts[shift_perfect] - _gen ) * Forecasts[pool_price]
 			    )
@@ -183,7 +201,10 @@ table Forecasts
 
 	/// Average planned pool position under our forecast: positive buys, negative sells, MW.
 	measure 'Avg Pool Position (MW)' =
-			VAR _fuel = [Fuel Cost]
+			VAR _hr = [Heat Rate Value]
+			VAR _vom = [VOM Value]
+			VAR _fixed = [Gas Price Value]
+			VAR _monthly = [Use Monthly Gas]
 			VAR _min = [Turbine Min Value]
 			VAR _max = [Turbine Max Value]
 			VAR _load = [Site Load Value]
@@ -191,7 +212,8 @@ table Forecasts
 			RETURN
 			    AVERAGEX (
 			        Forecasts,
-			        _load + _flex * Forecasts[shift_forecast] - IF ( Forecasts[p50] > _fuel, _max, _min )
+			        VAR _fuel = _hr * IF ( _monthly, Forecasts[gas_monthly], _fixed ) + _vom
+			        RETURN _load + _flex * Forecasts[shift_forecast] - IF ( Forecasts[p50] > _fuel, _max, _min )
 			    )
 		formatString: #,0
 		displayFolder: Cogeneration
@@ -291,13 +313,20 @@ table Forecasts
 		summarizeBy: none
 		sourceColumn: shift_perfect
 
+	/// Gas price for the hour's gas day from the monthly Alberta market price, $/GJ.
+	column gas_monthly
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: gas_monthly
+
 	partition Forecasts = m
 		mode: import
 		source =
 				let
 				    Source = Csv.Document(File.Contents(DataFolder & "\forecasts.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
 				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
-				    Kept = Table.SelectColumns(Headers, {"hour_start_utc", "time_local", "date_local", "hour_ending", "p10", "p50", "p90", "p_spike", "spike_alert", "pool_price", "same_hour_yesterday", "same_hour_last_week", "source", "shift_forecast", "shift_baseline", "shift_perfect"}),
+				    Kept = Table.SelectColumns(Headers, {"hour_start_utc", "time_local", "date_local", "hour_ending", "p10", "p50", "p90", "p_spike", "spike_alert", "pool_price", "same_hour_yesterday", "same_hour_last_week", "source", "shift_forecast", "shift_baseline", "shift_perfect", "gas_monthly"}),
 				    Nulls = Table.ReplaceValue(Kept, "", null, Replacer.ReplaceValue, Table.ColumnNames(Kept)),
 				    Typed = Table.TransformColumnTypes(Nulls, {
 				    {"hour_start_utc", type datetime},
@@ -315,7 +344,8 @@ table Forecasts
 				    {"source", type text},
 				    {"shift_forecast", Int64.Type},
 				    {"shift_baseline", Int64.Type},
-				    {"shift_perfect", Int64.Type}
+				    {"shift_perfect", Int64.Type},
+				    {"gas_monthly", type number}
 				    }, "en-US")
 				in
 				    Typed

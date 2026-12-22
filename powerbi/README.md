@@ -22,7 +22,7 @@ The main frontend: a Power BI Project (`AlbertaPower.pbip`) with four pages.
 3. If the repo is not at `C:\Projects\AESO-Power-Grid-Pricing-Predictor`, set the
    `DataFolder` parameter (Transform data → Edit parameters) to your `powerbi\data` folder.
 4. Home → Refresh. Check the Cogeneration page against the numbers the export printed
-   (all dates, default sliders: about $17.0M saved, 68% of perfect foresight).
+   (all dates, default sliders, monthly gas: about $15.3M saved, 67% of perfect foresight).
 5. Save. Desktop writes back to the same text files, so changes show up as normal git diffs.
 
 To update: run the export again (it picks up new live forecasts from the `data` branch),
@@ -40,6 +40,7 @@ live forecasts where both exist (`source` column). Power Query reads the CSVs fr
 - Seven what-if parameter tables (`Site Load`, `Turbine Min`, `Turbine Max`, `Heat Rate`,
   `Gas Price`, `VOM`, `Flexible Load`), each with a `... Value` measure that falls back
   to the default site when nothing is selected.
+- `Gas Source`: monthly Alberta price (default) or the fixed `Gas Price` slider.
 - Measures on `Forecasts`, by display folder: Accuracy (MAE, skill, coverage), Spikes
   (hours, alerts, precision, recall), Profile (hourly averages), Cogeneration.
 
@@ -48,11 +49,14 @@ live forecasts where both exist (`source` column). Power Query reads the CSVs fr
   price) is above fuel cost (heat rate × gas + O&M), else the must-run minimum.
 - Flexible load: `shift_<strategy>` in the CSV marks the 3 hours each day the strategy
   moves load out of (-1) and into (+1); the slider sets how many MW move.
+- Fuel cost is worked out per hour, from that hour's `gas_monthly` (or the fixed slider).
 - Cost per hour = generation × fuel cost + (load − generation) × actual price, summed over
   settled hours. Savings are against the same-hour-yesterday plan.
 
-Gas is one $/GJ slider here. Daily gas prices (your own AECO file) are only in the
-Streamlit Cogeneration page.
+Gas is the monthly Alberta market price (NIT, from NGX) published by the Government of
+Alberta under the Open Government Licence - Alberta (`gas_monthly` in the CSV, from
+`data/gas_reference_monthly.csv`), or one fixed $/GJ. Daily gas prices (your own AECO
+file) are only in the Streamlit Cogeneration page.
 
 **Why a PBIP and not a .pbix:** the report and model are plain text (TMDL and JSON), so
 they diff and review like code. The files were written outside Desktop and checked with

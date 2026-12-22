@@ -3,7 +3,7 @@
   "name": "376058bbbacdedcdf611",
   "position": {
     "x": 20,
-    "y": 404,
+    "y": 480,
     "z": 1000,
     "height": 72,
     "width": 200,
@@ -60,7 +60,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Gas Price ($/GJ)'"
+                  "Value": "'Fixed gas price ($/GJ)'"
                 }
               }
             }

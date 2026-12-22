@@ -5,6 +5,8 @@ Times are written as UTC (join key) and Alberta local (display), both without of
 `shift_<strategy>` is -1 / 0 / +1: whether that strategy's plan moves flexible load
 out of / into the hour (DEFAULT_SITE.shift_hours per day). The report's DAX
 multiplies it by the flexible-load slider; everything else is computed in DAX.
+`gas_monthly` is the hour's $/GJ from the monthly Alberta market price (the report's
+default gas price; a fixed slider value is the alternative).
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ import numpy as np
 from app.data import all_forecasts
 from decision.dispatch import DEFAULT_GAS, DEFAULT_SITE
 from decision.savings import compare_strategies, plans, summarize
+from decision.spark_spread import gas_by_hour, monthly_gas_daily
 from features.calendar import TZ
 
 OUT = Path("powerbi/data")
@@ -25,11 +28,12 @@ OUT = Path("powerbi/data")
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     pred = all_forecasts()
+    local = pred.index.tz_convert(TZ)
+    gas = gas_by_hour(pred.index, monthly_gas_daily(max(local.date)), DEFAULT_GAS)
     for name, plan in plans(DEFAULT_SITE, pred, DEFAULT_GAS).items():
         pred[f"shift_{name}"] = np.sign(plan["shifted_mw"]).astype(int)
 
-    local = pred.index.tz_convert(TZ)
-    out = pred.assign(issue_time=pred["issue_time"].dt.tz_localize(None))
+    out = pred.assign(issue_time=pred["issue_time"].dt.tz_localize(None), gas_monthly=gas)
     out.insert(0, "hour_start_utc", pred.index.tz_localize(None))
     out.insert(1, "time_local", local.tz_localize(None))
     out.insert(2, "date_local", local.date)
@@ -41,10 +45,11 @@ def main() -> None:
         shutil.copy(Path("artifacts") / name, OUT / name)
         print(f"wrote {OUT / name}")
 
-    s = summarize(compare_strategies(DEFAULT_SITE, pred, DEFAULT_GAS))
-    print(f"parity check at the report's default sliders: saved vs baseline "
-          f"${s.saved_vs_baseline:,.0f}, perfect foresight ${s.baseline - s.perfect:,.0f}, "
-          f"share {s.share_of_perfect:.1%}")
+    for label, g in [("monthly gas (report default)", gas), (f"fixed gas ${DEFAULT_GAS:g}/GJ", DEFAULT_GAS)]:
+        s = summarize(compare_strategies(DEFAULT_SITE, pred, g))
+        print(f"parity check, default sliders, {label}: saved vs baseline "
+              f"${s.saved_vs_baseline:,.0f}, perfect foresight ${s.baseline - s.perfect:,.0f}, "
+              f"share {s.share_of_perfect:.1%}")
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ dependencies = [
     "streamlit>=1.38",
     "plotly>=5.24",
     "joblib>=1.4",
+    "pypdf>=5.0",  # monthly gas price PDFs (ingest/gas_reference.py)
     "tzdata>=2026.6",  # Alberta permanent UTC-6 from 2026-11-01
 ]
 

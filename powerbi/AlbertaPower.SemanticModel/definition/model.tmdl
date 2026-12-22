@@ -12,6 +12,7 @@ ref table 'Turbine Min'
 ref table 'Turbine Max'
 ref table 'Heat Rate'
 ref table 'Gas Price'
+ref table 'Gas Source'
 ref table VOM
 ref table 'Flexible Load'
 

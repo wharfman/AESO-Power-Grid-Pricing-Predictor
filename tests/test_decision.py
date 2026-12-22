@@ -8,7 +8,8 @@ import pytest
 
 from decision.dispatch import SiteConfig, plan_dispatch
 from decision.savings import compare_strategies, settle_plan
-from decision.spark_spread import fuel_cost, gas_by_hour, spark_spread
+from decision.spark_spread import fuel_cost, gas_by_hour, monthly_gas_daily, spark_spread
+from ingest.gas_reference import parse_prices
 
 SITE = SiteConfig(site_load_mw=100, turbine_min_mw=30, turbine_max_mw=120,
                   heat_rate_gj_per_mwh=10, vom_per_mwh=5, flexible_load_mw=20, shift_hours=2)
@@ -29,6 +30,24 @@ def test_gas_by_hour_uses_gas_day_and_default():
     daily = pd.Series({pd.Timestamp("2024-06-01").date(): 3.0})
     # 07:00 local still belongs to the May 31 gas day (not in the file) -> default
     assert list(gas_by_hour(hours, daily, default=2.0)) == [2.0, 3.0]
+
+
+def test_monthly_gas_fills_each_month_and_carries_last_forward(tmp_path):
+    csv = tmp_path / "gas.csv"
+    csv.write_text("month,market_price,reference_price\n2024-01-01,2.5,2.2\n2024-02-01,1.5,1.2\n")
+    daily = monthly_gas_daily("2024-03-02", csv)
+    d = pd.Timestamp
+    assert daily[d("2024-01-31").date()] == 2.5
+    assert daily[d("2024-02-01").date()] == 1.5
+    assert daily[d("2024-03-02").date()] == 1.5  # not yet published: last month carried forward
+
+
+def test_parse_prices_reads_market_and_reference_price():
+    text = ("Gas Reference Price $2.71 /GJ\nBreakdown:\nNova Inventory Transfer Purchase "
+            "Price-Alberta Market Price from NGX $3.053 /GJ\n")
+    assert parse_prices(text) == (3.053, 2.71)
+    with pytest.raises(ValueError):
+        parse_prices("no prices here")
 
 
 def test_site_config_rejects_bad_inputs():

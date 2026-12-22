@@ -40,7 +40,8 @@ against minimum bars; the current model fails 26 checks, mostly on spikes. See t
 
 ### What it is worth to a cogeneration site
 An illustrative oil sands site (100 MW load, turbine 40 to 130 MW, heat rate
-9.5 GJ/MWh, $4/MWh O&M, gas $2/GJ, 10 MW of flexible load moved 3 hours a day)
+9.5 GJ/MWh, $4/MWh O&M, 10 MW of flexible load moved 3 hours a day, gas at the
+monthly Alberta market price)
 plans each day from the midnight forecast: run the turbine at maximum when the
 forecast is above fuel cost, sell the surplus, and move flexible load out of the
 riskiest hours. Every plan is settled at actual prices. Savings vs the same plan
@@ -48,19 +49,21 @@ built from same-hour-yesterday prices:
 
 | Year | Saved by our forecast | Saved with perfect foresight | Share captured |
 |---|---|---|---|
-| 2023 | $2.1M | $3.7M | 55% |
-| 2024 | $3.7M | $5.5M | 68% |
-| 2025 | $6.5M | $9.2M | 70% |
-| 2026 (to Dec 21) | $4.8M | $6.7M | 71% |
+| 2023 | $2.9M | $4.8M | 62% |
+| 2024 | $2.7M | $4.0M | 66% |
+| 2025 | $5.9M | $8.0M | 74% |
+| 2026 (to Dec 21) | $3.8M | $5.9M | 65% |
 
 Energy costs only (no transmission, demand charges, carbon or steam value). Most of
-the value comes from the turbine decision. Try other sites, or your own daily AECO
-prices, on the Cogeneration page.
+the value comes from the turbine decision. Gas is the monthly NIT (AECO hub) price from
+the Government of Alberta's *Monthly reference price calculations* (Open Government
+Licence - Alberta; months not yet published repeat the latest). Try other sites, a fixed
+gas price, or your own daily AECO prices on the Cogeneration page.
 
 ## How it works
 | Folder | Purpose |
 |---|---|
-| `ingest/` | AESO API (pool price, load) and AESO yearly wind and solar files into DuckDB |
+| `ingest/` | AESO API (pool price, load) and AESO yearly wind and solar files into DuckDB; monthly Alberta gas price into `data/gas_reference_monthly.csv` |
 | `transform/` | dbt models and data tests (DuckDB) |
 | `features/` | Point-in-time features: forecast issued at local midnight, only data known then |
 | `models/` | Baselines, scikit-learn quantile models, walk-forward backtest |
@@ -97,6 +100,7 @@ python -m ingest.aeso --mode backfill                 # 2022 to today, about 20 
 dbt build --project-dir transform --profiles-dir transform
 python -m models.backtest                             # about 5 minutes
 python -m models.train
+python -m ingest.gas_reference                        # optional: refresh the committed monthly gas prices
 python powerbi/export.py                              # then open powerbi/AlbertaPower.pbip
 streamlit run app/Home.py                             # optional
 pytest
