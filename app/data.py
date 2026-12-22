@@ -54,3 +54,18 @@ def live_tracker() -> pd.DataFrame:
     df["time_local"] = df.index.tz_convert(TZ)
     df["date_local"] = df["issue_time"].dt.tz_convert(TZ).dt.date
     return df
+
+
+FORECAST_COLUMNS = ["issue_time", "p10", "p50", "p90", "p_spike", "spike_alert", "pool_price",
+                    "same_hour_yesterday", "same_hour_last_week"]
+
+
+@st.cache_data(ttl=600)
+def all_forecasts() -> pd.DataFrame:
+    """Backtest predictions, replaced by live forecasts where both exist (column `source`)."""
+    back = backtest_predictions()[FORECAST_COLUMNS].assign(source="backtest")
+    live = live_tracker()
+    if live.empty:
+        return back
+    live = live[FORECAST_COLUMNS].assign(source="live")
+    return pd.concat([back[~back.index.isin(live.index)], live]).sort_index()

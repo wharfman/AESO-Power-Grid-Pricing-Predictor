@@ -100,16 +100,6 @@ def fetch_wind_solar_file(url: str) -> pd.DataFrame:
     )
 
 
-def fetch_supply_demand(start: str, end: str):
-    """Pull current supply and demand, including intertie flows and outages (phase 2)."""
-    raise NotImplementedError
-
-
-def fetch_merit_order(start: str, end: str):
-    """Pull lagged merit order data (analysis only, never a forecast input)."""
-    raise NotImplementedError
-
-
 def _write(con, table: str, df: pd.DataFrame) -> None:
     df = df.dropna(subset=["hour_start_utc"]).drop_duplicates("hour_start_utc", keep="last")
     con.register("df", df)
@@ -137,12 +127,9 @@ def backfill() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=["backfill", "incremental"], default="incremental")
-    args = parser.parse_args()
-    if args.mode == "backfill":
-        backfill()
-    else:
-        raise NotImplementedError("incremental ingest is phase 2")
+    parser.add_argument("--mode", choices=["backfill"], default="backfill")
+    parser.parse_args()
+    backfill()
 
 
 if __name__ == "__main__":

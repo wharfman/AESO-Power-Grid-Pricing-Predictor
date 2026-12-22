@@ -27,6 +27,7 @@ transform/logs/
 
 # Power BI temp files
 powerbi/~$*.pbix
+powerbi/data/
 
 # OS / editor
 .DS_Store

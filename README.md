@@ -5,7 +5,7 @@ price forecast (P10/P50/P90 and the probability of a price above $200/MWh), tied
 a cogeneration page that shows when to generate, buy, or shift load, and what the
 forecast is worth in dollars.
 
-> Status: phase 2 (live pipeline) built; live forecasts start once the workflows run. Screenshot and live link to come.
+> Status: phases 1 to 3 built (backtest, live pipeline, cogeneration page, Power BI export). Screenshot and live link to come.
 
 ## Problem
 Gas supplied about 77% of Alberta's 2025 generation, and many oil sands sites run
@@ -33,6 +33,25 @@ weighting improved the spike probabilities in a pre-registered experiment
 baseline in 2026. Every backtest ends with a pass/fail [scorecard](docs/model_card.md#scorecard)
 against minimum bars; the current model fails 26 checks, mostly on spikes. See the [model card](docs/model_card.md).
 
+### What it is worth to a cogeneration site
+An illustrative oil sands site (100 MW load, turbine 40 to 130 MW, heat rate
+9.5 GJ/MWh, $4/MWh O&M, gas $2/GJ, 10 MW of flexible load moved 3 hours a day)
+plans each day from the midnight forecast: run the turbine at maximum when the
+forecast is above fuel cost, sell the surplus, and move flexible load out of the
+riskiest hours. Every plan is settled at actual prices. Savings vs the same plan
+built from same-hour-yesterday prices:
+
+| Year | Saved by our forecast | Saved with perfect foresight | Share captured |
+|---|---|---|---|
+| 2023 | $2.1M | $3.7M | 55% |
+| 2024 | $3.7M | $5.5M | 68% |
+| 2025 | $6.5M | $9.2M | 70% |
+| 2026 (to Dec 21) | $4.8M | $6.7M | 71% |
+
+Energy costs only (no transmission, demand charges, carbon or steam value). Most of
+the value comes from the turbine decision. Try other sites, or your own daily AECO
+prices, on the Cogeneration page.
+
 ## How it works
 | Folder | Purpose |
 |---|---|
@@ -40,7 +59,7 @@ against minimum bars; the current model fails 26 checks, mostly on spikes. See t
 | `transform/` | dbt models and data tests (DuckDB) |
 | `features/` | Point-in-time features: forecast issued at local midnight, only data known then |
 | `models/` | Baselines, scikit-learn quantile models, walk-forward backtest |
-| `decision/` | Spark spread, dispatch, savings (phase 3) |
+| `decision/` | Spark spread, dispatch, savings |
 | `app/` | Streamlit app |
 | `tests/` | Leakage, daylight-saving and metric tests |
 | `docs/` | [Data dictionary](docs/data_dictionary.md), [model card](docs/model_card.md), [market notes](docs/market_notes.md) |
@@ -86,5 +105,5 @@ Details in [market notes](docs/market_notes.md).
 ## Roadmap
 1. ~~Apply-ready: historical data, baselines, one scikit-learn model, Streamlit page, README.~~
 2. ~~Live pipeline: scheduled ingestion, stored forecasts, public accuracy tracker.~~
-3. Oil and gas layer: cogeneration page and Power BI report.
+3. ~~Oil and gas layer: cogeneration page and Power BI report.~~
 4. Databricks port.

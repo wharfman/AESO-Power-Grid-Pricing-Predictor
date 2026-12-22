@@ -31,8 +31,13 @@ change. Effects on this project:
   check against the yearly file once AESO posts December 2026).
 - **Weather:** not used yet. Open-Meteo day-ahead forecasts exist for temperature
   from 2021, but for wind only from 2024.
-- **AECO daily gas price:** deferred to phase 3 (cogeneration page). Source and
-  terms still to be confirmed.
+- **AECO daily gas price:** no ingested source (decided December 2026). The daily
+  AECO index belongs to ICE NGX and is licensed through NGX, NGI and Platts; free
+  pages show only the current price with no history or reuse rights, and the free
+  Alberta government energy-price series is monthly and ends in 2015. The
+  cogeneration page takes one $/GJ value, or the user's own daily AECO CSV
+  (`date`, `price`; gas day 08:00 to 08:00 Alberta time) from their NGX or broker
+  feed. Gas is still not a model input.
 
 ## Restructured Energy Market: locational pricing
 The single pool price is expected to be replaced by locational prices (MSA
