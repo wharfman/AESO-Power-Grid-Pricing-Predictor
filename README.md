@@ -79,7 +79,8 @@ about 60 days late); no MAPE (many hours settle at $0); no random splits; result
 ## Live pipeline
 Two GitHub Actions workflows run the forecast in public:
 - **Hourly** (`ingest_hourly.yml`): snapshots AESO's rolling 7-day wind and solar
-  forecasts and the load forecast, so the record shows what was known when.
+  forecasts, the load forecast and the generator outage plan, so the record shows
+  what was known when.
 - **Daily** (`forecast_daily.yml`, just after local midnight): rebuilds the warehouse,
   retrains, issues today's P10/P50/P90 and spike forecast, stores it unchanged, and
   scores past forecasts against settled prices.
@@ -96,7 +97,7 @@ variables → Actions). To publish the app, deploy `app/Home.py` on
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 cp .env.example .env                                  # add AESO_API_KEY (free, self-serve)
-python -m ingest.aeso --mode backfill                 # 2022 to today, about 20 seconds
+python -m ingest.aeso --mode backfill                 # 2022 to today, about 1.5 minutes
 dbt build --project-dir transform --profiles-dir transform
 python -m models.backtest                             # about 5 minutes
 python -m models.train

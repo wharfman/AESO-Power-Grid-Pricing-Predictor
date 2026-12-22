@@ -9,3 +9,4 @@ sources:
       - name: raw_load
       - name: raw_wind
       - name: raw_solar
+      - name: raw_gen_outages

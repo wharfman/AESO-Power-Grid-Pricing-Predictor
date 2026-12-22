@@ -17,6 +17,10 @@ models:
     columns:
       - name: hour_start_utc
         tests: [unique, not_null]
+  - name: stg_gen_outages
+    columns:
+      - name: hour_start_utc
+        tests: [unique, not_null]
   - name: fct_hourly_market
     description: Hourly market fact table (settled hours only).
     columns:

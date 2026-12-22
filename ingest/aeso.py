@@ -7,6 +7,9 @@ Sources
 - Wind and solar forecast vs actual: yearly CSVs on aeso.ca (2022 onward). The
   files hold one forecast per hour with no issue time, so the forecast horizon is
   unknown (documented limitation, see docs/model_card.md).
+- Generator outages and available capability by fuel (AIES Gen Capacity API, at
+  most 31 days per request). Past hours hold AESO's final record, with no issue
+  time, so features may only use the hour before the issue time.
 
 All timestamps are stored as naive UTC hour-beginning (`hour_start_utc`).
 Merit order is published with a ~60-day lag and must never be a model input.
@@ -18,7 +21,8 @@ import argparse
 import io
 import os
 import re
-from datetime import date
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
 
 import pandas as pd
 import requests
@@ -31,6 +35,8 @@ load_dotenv()
 API_BASE = "https://apimgw.aeso.ca/public"
 WIND_SOLAR_PAGE = "https://aeso.ca/grid/grid-planning/forecasting/wind-and-solar-power-forecasting/"
 START_YEAR = 2022  # first year of AESO wind/solar forecast files
+OUTAGE_MAX_DAYS = 30  # API allows 31 days, counted in hours (a 25-hour fall-back day breaks 31)
+OUTAGE_WORKERS = 6
 HEADERS = {"User-Agent": "alberta-power-forecast"}
 
 
@@ -71,6 +77,27 @@ def fetch_load(start: date, end: date) -> pd.DataFrame:
             "load_forecast": pd.to_numeric(df["forecast_alberta_internal_load"], errors="coerce"),
         }
     )
+
+
+def fetch_gen_outages(start: date, end: date) -> pd.DataFrame:
+    """Hourly outages and available capability (MW) for local days start to end - 1.
+
+    `end` is exclusive for this API. Summed over gas/coal units (thermal) and over
+    all units except wind and solar (dispatchable).
+    """
+    fuels = _api_get("aiesgencapacity-api/v1/AIESGenCapacity", start, end)
+    df = pd.DataFrame([
+        {"hour_start_utc": h["begin_datetime_utc"], "fuel": f["fuel_type"],
+         "outage": h["outage_grouping"]["OP OUT"], "available": h["outage_grouping"]["AC"]}
+        for f in fuels for h in f["Hours"]
+    ])
+    df["hour_start_utc"] = pd.to_datetime(df["hour_start_utc"])
+    dispatchable = df[~df["fuel"].isin(["WIND", "SOLAR"])]
+    thermal = dispatchable[dispatchable["fuel"].isin(["GAS", "COAL"])]
+    return pd.DataFrame({
+        "outage_thermal_mw": thermal.groupby("hour_start_utc")["outage"].sum(),
+        "available_dispatchable_mw": dispatchable.groupby("hour_start_utc")["available"].sum(),
+    }).reset_index()
 
 
 def wind_solar_file_urls() -> dict[tuple[str, int], str]:
@@ -114,6 +141,12 @@ def backfill() -> None:
     prices = [fetch_pool_price(date(y, 1, 1), min(date(y, 12, 31), today)) for y in years]
     loads = [fetch_load(date(y, 1, 1), min(date(y, 12, 31), today)) for y in years]
 
+    starts = pd.date_range(date(START_YEAR, 1, 1), today, freq=f"{OUTAGE_MAX_DAYS}D").date
+    with ThreadPoolExecutor(OUTAGE_WORKERS) as pool:  # ~60 slow requests; in parallel ~1 minute
+        outages = list(pool.map(
+            lambda s: fetch_gen_outages(s, min(s + timedelta(days=OUTAGE_MAX_DAYS), today + timedelta(days=1))),
+            starts))
+
     files = wind_solar_file_urls()
     wind = [fetch_wind_solar_file(u) for (k, y), u in sorted(files.items()) if k == "wind" and y >= START_YEAR]
     solar = [fetch_wind_solar_file(u) for (k, y), u in sorted(files.items()) if k == "solar" and y >= START_YEAR]
@@ -123,6 +156,7 @@ def backfill() -> None:
         _write(con, "raw_load", pd.concat(loads))
         _write(con, "raw_wind", pd.concat(wind))
         _write(con, "raw_solar", pd.concat(solar))
+        _write(con, "raw_gen_outages", pd.concat(outages))
 
 
 def main() -> None:

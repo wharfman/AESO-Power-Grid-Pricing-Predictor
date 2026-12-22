@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from features.build import FEATURE_COLUMNS, build_features
+from features.build import FEATURE_COLUMNS, OUTAGE_FEATURES, build_features
 
 ISSUE = pd.Timestamp("2024-07-15 00:00", tz="America/Edmonton").tz_convert("UTC")
 
@@ -29,6 +29,17 @@ def test_uses_forecast_wind_not_actual(market):
     pd.testing.assert_frame_equal(
         build_features(market)[FEATURE_COLUMNS], build_features(changed)[FEATURE_COLUMNS]
     )
+
+
+def test_outage_features_use_only_the_hour_before_issue(market):
+    # Recorded outages for target hours are final, not forecasts: changing them must not matter.
+    before = build_features(market)
+    changed = market.copy()
+    changed.loc[changed.index >= ISSUE, ["outage_thermal_mw", "available_dispatchable_mw"]] = 0.0
+    after = build_features(changed)
+    day = before["issue_time"] == ISSUE
+    pd.testing.assert_frame_equal(before.loc[day, OUTAGE_FEATURES], after.loc[day, OUTAGE_FEATURES])
+    assert before.loc[day, "outage_thermal_mw"].nunique() == 1  # one midnight value for the whole day
 
 
 def test_price_lags_are_before_issue_time(market):

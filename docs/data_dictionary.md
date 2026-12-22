@@ -17,6 +17,8 @@ value becomes available; it decides whether the value can be a model input.
 | solar_forecast | MW | AESO solar file (OPT) | ahead (horizon not stated) | yes |
 | solar_capacity_mw | MW | AESO solar file (MCR) | ahead | no |
 | solar_actual | MW | AESO solar file | end of hour | no |
+| outage_thermal_mw | MW | AESO API AIES gen capacity (gas and coal, operating outage) | final record, no issue time | no (tested, not adopted; hour before issue only) |
+| available_dispatchable_mw | MW | AESO API AIES gen capacity (all but wind and solar) | final record, no issue time | no (tested, not adopted; hour before issue only) |
 
 Derived features are listed in `features/build.py` (`FEATURE_COLUMNS`) and the
 [model card](model_card.md).

@@ -1,7 +1,8 @@
 """Hourly snapshots of AESO's rolling forecasts, so we keep what was known when.
 
-AESO's 7-day wind and solar reports roll forward (about 9 days kept), and the load
-forecast is replaced as it updates. Each run saves one immutable file per source,
+AESO's 7-day wind and solar reports roll forward (about 9 days kept), the load
+forecast is replaced as it updates, and the generator outage plan (outages and
+available capability) changes as outages are reported. Each run saves one immutable file per source,
 stamped with its capture time:
 
     <LIVE_DATA_DIR>/snapshots/<source>/YYYY/MM/DD/HHMM.parquet
@@ -21,13 +22,13 @@ import pandas as pd
 import requests
 from dotenv import load_dotenv
 
-from ingest.aeso import API_BASE, HEADERS
+from ingest.aeso import API_BASE, HEADERS, fetch_gen_outages
 
 load_dotenv()
 
 TZ = "America/Edmonton"
 REPORT_URL = "http://ets.aeso.ca/Market/Reports/Manual/Operations/prodweb_reports/wind_solar_forecast/{kind}_rpt_longterm.csv"
-SOURCES = ("wind", "solar", "load")
+SOURCES = ("wind", "solar", "load", "outages")
 
 
 def live_dir() -> Path:
@@ -78,11 +79,19 @@ def fetch_load_forecast(now: pd.Timestamp) -> pd.DataFrame:
     )
 
 
+def fetch_outage_plan(now: pd.Timestamp) -> pd.DataFrame:
+    """AESO's current outage plan from today to 2 days ahead (local dates)."""
+    today = now.tz_convert(TZ).date()
+    df = fetch_gen_outages(today, today + pd.Timedelta(days=3))
+    return df.assign(hour_start_utc=df["hour_start_utc"].dt.tz_localize("UTC"))
+
+
 def snapshot(now: pd.Timestamp | None = None, root: Path | None = None) -> dict[str, pd.DataFrame]:
     """Fetch all sources, save each as an immutable snapshot file, and return them."""
     now = (now or pd.Timestamp.now(tz="UTC")).floor("min")
     root = root or live_dir()
-    frames = {"wind": fetch_wind_solar("wind"), "solar": fetch_wind_solar("solar"), "load": fetch_load_forecast(now)}
+    frames = {"wind": fetch_wind_solar("wind"), "solar": fetch_wind_solar("solar"),
+              "load": fetch_load_forecast(now), "outages": fetch_outage_plan(now)}
     for source, df in frames.items():
         df = df[df["hour_start_utc"] >= now.floor("h")].dropna(subset=["hour_start_utc"])
         df = df.assign(snapshot_utc=now)

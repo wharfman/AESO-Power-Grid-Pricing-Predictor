@@ -108,6 +108,12 @@ show whether that costs anything.
   experiment (2026 Brier 0.018) but failed the pre-set rule on ranking rare spikes
   (2025 average precision down 15%), so it was not adopted. Worth retesting once
   more rare-regime data exists.
+- **Generator outages are not inputs (tested, not adopted).** Outages as of midnight
+  (thermal outage MW, available dispatchable MW, and a supply cushion per hour) lowered
+  MAE in 2023 to 2025 (by 5%, 11% and 5%) and overall pinball loss by 7%, but raised
+  2026 MAE by 11% ($20.9 to $23.3) and added 2 scorecard FAILs, so they failed the pre-set
+  rule ([experiments/outages.md](experiments/outages.md)). The data is ingested and the
+  forward outage plan is snapshotted hourly for a later test.
 - **Unknown wind and solar forecast horizon.** AESO's yearly files hold one forecast
   per hour without an issue time. If it was made less than 24 hours ahead, the
   backtest is somewhat optimistic. The same applies to AESO's load forecast.

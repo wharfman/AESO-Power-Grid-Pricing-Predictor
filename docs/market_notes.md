@@ -29,6 +29,19 @@ change. Effects on this project:
   Live forecasts use AESO's rolling 7-day reports instead, snapshotted hourly with
   their capture time (assumed hour beginning, Alberta local, like the yearly files;
   check against the yearly file once AESO posts December 2026).
+- **Generator outages:** AESO API `aiesgencapacity-api/v1/AIESGenCapacity`
+  (same key), hourly outage MW and available capability by fuel and technology,
+  2022 to about two years ahead, at most 31 days per request (`endDate`
+  exclusive). Past hours hold the final record, not what was known in advance,
+  so features use only the hour before the issue time. The live snapshot keeps
+  AESO's forward outage plan with its capture time, for a later test of planned
+  outages.
+- **Intertie capability (ATC):** not ingested. The public ATC report
+  (itc.aeso.ca, hourly from 1999, 100 days per request) is a web app whose API
+  key is embedded in the page, which is not meant for reuse. AESO's API gateway
+  lists an Interchange Capability Report, but its path is only on the developer
+  portal (developer-apim.aeso.ca, sign-in needed). Limits bound imports in about
+  5% of 2025 hours (AESO 2025 market statistics).
 - **Weather:** not used yet. Open-Meteo day-ahead forecasts exist for temperature
   from 2021, but for wind only from 2024.
 - **AECO daily gas price:** no ingested source (decided December 2026). The daily

@@ -13,7 +13,10 @@ select
     r.wind_actual,
     r.solar_forecast,
     r.solar_capacity_mw,
-    r.solar_actual
+    r.solar_actual,
+    o.outage_thermal_mw,
+    o.available_dispatchable_mw
 from {{ ref('stg_pool_price') }} p
 left join {{ ref('stg_load') }} l using (hour_start_utc)
 left join {{ ref('stg_wind_solar') }} r using (hour_start_utc)
+left join {{ ref('stg_gen_outages') }} o using (hour_start_utc)

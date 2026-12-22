@@ -6,6 +6,8 @@ known at the issue time:
 - Price: only hours that started before the issue time (settled by then).
 - Load, wind, solar: AESO *forecasts*, never actuals. The wind/solar files carry
   no issue time, so their real horizon is unknown (see docs/model_card.md).
+- Generator outages: AESO's record has no issue time, so only the hour before the
+  issue time is used (the outage state at midnight), carried to every target hour.
 - Merit order and AECO gas: not used.
 """
 
@@ -37,6 +39,13 @@ FEATURE_COLUMNS = [
     "price_max_24h",
     "price_mean_168h",
     "price_zero_share_168h",
+]
+
+# Candidate features, not model inputs unless adopted (models/experiment_outages.py).
+OUTAGE_FEATURES = [
+    "outage_thermal_mw",
+    "available_dispatchable_mw",
+    "supply_cushion_mw",
 ]
 
 
@@ -85,6 +94,12 @@ def build_features(market: pd.DataFrame) -> pd.DataFrame:
     out["price_max_24h"] = at_issue(price.rolling(24).max())
     out["price_mean_168h"] = at_issue(price.rolling(168).mean())
     out["price_zero_share_168h"] = at_issue((price == 0).astype(float).rolling(168).mean())
+    out["outage_thermal_mw"] = at_issue(market["outage_thermal_mw"])
+    out["available_dispatchable_mw"] = at_issue(market["available_dispatchable_mw"])
+    out["supply_cushion_mw"] = (
+        out["available_dispatchable_mw"] + market["wind_forecast"] + market["solar_forecast"]
+        - market["load_forecast"]
+    )
 
     out["pool_price"] = price
     out["spike"] = (price > SPIKE_THRESHOLD).astype(int)

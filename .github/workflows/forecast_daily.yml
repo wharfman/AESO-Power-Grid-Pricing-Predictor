@@ -32,7 +32,7 @@ jobs:
           cache: pip
       - run: pip install -e ".[dev]"
       - run: bash .github/scripts/data_branch.sh checkout
-      - name: Rebuild warehouse (about 20 seconds)
+      - name: Rebuild warehouse (about 1.5 minutes)
         run: python -m ingest.aeso --mode backfill
       - run: dbt build --project-dir transform --profiles-dir transform
       - name: Issue today's forecast

@@ -24,6 +24,8 @@ def market() -> pd.DataFrame:
             "solar_forecast": rng.uniform(0, 1500, n),
             "solar_capacity_mw": 1800.0,
             "solar_actual": rng.uniform(0, 1500, n),
+            "outage_thermal_mw": rng.uniform(1000, 5000, n),
+            "available_dispatchable_mw": rng.uniform(9000, 13000, n),
         },
         index=idx,
     )
