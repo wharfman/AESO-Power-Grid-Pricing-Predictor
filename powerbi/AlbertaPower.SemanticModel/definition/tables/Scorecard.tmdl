@@ -1,0 +1,53 @@
+/// Pass/fail benchmarks by year, season and hour. From scorecard.csv.
+table Scorecard
+
+	column Check
+		dataType: string
+		summarizeBy: none
+		sourceColumn: check
+
+	column By
+		dataType: string
+		summarizeBy: none
+		sourceColumn: by
+
+	column Group
+		dataType: string
+		summarizeBy: none
+		sourceColumn: group
+
+	column Value
+		dataType: double
+		formatString: 0.000
+		summarizeBy: none
+		sourceColumn: value
+
+	column Target
+		dataType: string
+		summarizeBy: none
+		sourceColumn: target
+
+	column Result
+		dataType: string
+		summarizeBy: none
+		sourceColumn: result
+
+	partition Scorecard = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\scorecard.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Headers, {"check", "by", "group", "value", "target", "result"}),
+				    Nulls = Table.ReplaceValue(Kept, "", null, Replacer.ReplaceValue, Table.ColumnNames(Kept)),
+				    Typed = Table.TransformColumnTypes(Nulls, {
+				    {"check", type text},
+				    {"by", type text},
+				    {"group", type text},
+				    {"value", type number},
+				    {"target", type text},
+				    {"result", type text}
+				    }, "en-US")
+				in
+				    Typed
+

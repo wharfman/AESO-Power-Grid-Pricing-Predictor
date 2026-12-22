@@ -1,0 +1,17 @@
+/// What-if parameter: Turbine maximum output, MW.
+table 'Turbine Max'
+
+	/// Selected value, or 130 when none is selected.
+	measure 'Turbine Max Value' = SELECTEDVALUE ( 'Turbine Max'[Turbine Max], 130 )
+		formatString: 0
+
+	column 'Turbine Max'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: [Turbine Max]
+
+	partition 'Turbine Max' = calculated
+		mode: import
+		source = SELECTCOLUMNS ( GENERATESERIES ( 0, 400, 5 ), "Turbine Max", [Value] )
+

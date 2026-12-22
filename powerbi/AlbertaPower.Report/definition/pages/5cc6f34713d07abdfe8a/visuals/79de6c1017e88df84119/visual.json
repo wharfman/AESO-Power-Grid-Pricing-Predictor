@@ -1,0 +1,207 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "79de6c1017e88df84119",
+  "position": {
+    "x": 20,
+    "y": 90,
+    "z": 1000,
+    "height": 260,
+    "width": 1240,
+    "tabOrder": 1000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Backtest Metrics"
+                    }
+                  },
+                  "Property": "Year"
+                }
+              },
+              "queryRef": "Backtest Metrics.Year",
+              "nativeQueryRef": "Year"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Backtest Metrics"
+                    }
+                  },
+                  "Property": "Method"
+                }
+              },
+              "queryRef": "Backtest Metrics.Method",
+              "nativeQueryRef": "Method"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Backtest Metrics"
+                    }
+                  },
+                  "Property": "Hours"
+                }
+              },
+              "queryRef": "Backtest Metrics.Hours",
+              "nativeQueryRef": "Hours"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Backtest Metrics"
+                    }
+                  },
+                  "Property": "MAE"
+                }
+              },
+              "queryRef": "Backtest Metrics.MAE",
+              "nativeQueryRef": "MAE"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Backtest Metrics"
+                    }
+                  },
+                  "Property": "Pinball"
+                }
+              },
+              "queryRef": "Backtest Metrics.Pinball",
+              "nativeQueryRef": "Pinball"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Backtest Metrics"
+                    }
+                  },
+                  "Property": "P10-P90 coverage"
+                }
+              },
+              "queryRef": "Backtest Metrics.P10-P90 coverage",
+              "nativeQueryRef": "P10-P90 coverage"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Backtest Metrics"
+                    }
+                  },
+                  "Property": "Spike hours"
+                }
+              },
+              "queryRef": "Backtest Metrics.Spike hours",
+              "nativeQueryRef": "Spike hours"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Backtest Metrics"
+                    }
+                  },
+                  "Property": "Spike precision"
+                }
+              },
+              "queryRef": "Backtest Metrics.Spike precision",
+              "nativeQueryRef": "Spike precision"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Backtest Metrics"
+                    }
+                  },
+                  "Property": "Spike recall"
+                }
+              },
+              "queryRef": "Backtest Metrics.Spike recall",
+              "nativeQueryRef": "Spike recall"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Backtest Metrics"
+                    }
+                  },
+                  "Property": "Spike Brier"
+                }
+              },
+              "queryRef": "Backtest Metrics.Spike Brier",
+              "nativeQueryRef": "Spike Brier"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "columnHeaders": [
+        {
+          "properties": {
+            "columnAdjustment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'growToFit'"
+                }
+              }
+            },
+            "autoSizeColumnWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Metrics by year'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

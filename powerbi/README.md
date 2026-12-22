@@ -1,95 +1,65 @@
 # Power BI report
 
-The same numbers as the Streamlit app, as a Power BI report: forecast accuracy by
-year, the pass/fail scorecard, and the dollar value of the forecast for a
-cogeneration site. Save the finished report here as `alberta_power.pbix`, with
-screenshots in `screenshots/`.
+The main frontend: a Power BI Project (`AlbertaPower.pbip`) with four pages.
 
-## 1. Export the data
+| Page | Shows |
+|---|---|
+| Overview | MAE of the forecast vs same hour yesterday by month and year, skill, P10-P90 coverage. Year slicer. |
+| Day forecast | P10/P50/P90, actual and baseline by hour ending; spike probability. Average over the selected dates, or one day. |
+| Accuracy | Backtest metrics by year and method; the pass/fail scorecard with Result and grouping slicers. |
+| Cogeneration | What-if sliders for the site (load, turbine min/max, heat rate, gas, O&M, flexible load); dollars saved by planning from our forecast vs same hour yesterday vs perfect foresight; cumulative and yearly savings; hourly pool position and price vs fuel cost. |
 
-From the repo root, after `python -m models.backtest`:
+## Open it
 
-```bash
-python powerbi/export.py
-```
-
-This writes CSV files to `powerbi/data/` (gitignored; regenerate any time):
-
-| File | Grain | What it holds |
-|---|---|---|
-| `market.csv` | hour | Actual prices, load, wind and solar (forecast and actual) from `fct_hourly_market` |
-| `forecasts.csv` | hour | P10/P50/P90, spike probability and alert, baselines, actual price. `source` = `backtest` or `live` (live forecasts replace backtest rows for the same hour) |
-| `cogeneration.csv` | settled hour | Plan from our forecast (generation, pool import(+)/export(-), shifted load) and hourly cost of each strategy: `cost_forecast`, `cost_baseline`, `cost_perfect` |
-| `backtest_metrics.csv` | year | MAE, pinball loss, coverage, spike metrics per year |
-| `scorecard.csv` | check × group | Pass/fail benchmarks by year, season and hour |
-
-Every hourly file has `hour_start_utc` (join key), `time_local`, `date_local` and
-`hour_ending` (Alberta time, for display). Cogeneration costs use the default site in
-`decision/dispatch.py` (`DEFAULT_SITE`, gas `DEFAULT_GAS`); for other sites use the
-Streamlit Cogeneration page, or change those values and export again.
-
-## 2. Load and model
-
-1. Power BI Desktop → Get data → Text/CSV, load each file. In Power Query set
-   `hour_start_utc` and `time_local` to Date/Time, `date_local` to Date.
-2. Add a date table (Modeling → New table) and mark it as the date table:
-   ```DAX
-   Date = ADDCOLUMNS (
-       CALENDAR ( MIN ( market[date_local] ), MAX ( market[date_local] ) ),
-       "Year", YEAR ( [Date] ),
-       "Month", FORMAT ( [Date], "YYYY-MM" )
-   )
+1. From the repo root, after `python -m models.backtest`:
+   ```bash
+   python powerbi/export.py
    ```
-3. Relationships (single direction):
-   - `Date[Date]` 1 → * `market[date_local]`
-   - `market[hour_start_utc]` 1 → * `forecasts[hour_start_utc]`
-   - `market[hour_start_utc]` 1 → * `cogeneration[hour_start_utc]`
+   This writes `powerbi/data/forecasts.csv`, `backtest_metrics.csv` and `scorecard.csv`
+   (gitignored) and prints the savings the Cogeneration page should show at its default
+   sliders.
+2. Open `powerbi/AlbertaPower.pbip` in Power BI Desktop (free, Windows).
+3. If the repo is not at `C:\Projects\AESO-Power-Grid-Pricing-Predictor`, set the
+   `DataFolder` parameter (Transform data → Edit parameters) to your `powerbi\data` folder.
+4. Home → Refresh. Check the Cogeneration page against the numbers the export printed
+   (all dates, default sliders: about $17.0M saved, 68% of perfect foresight).
+5. Save. Desktop writes back to the same text files, so changes show up as normal git diffs.
 
-## 3. Measures
+To update: run the export again (it picks up new live forecasts from the `data` branch),
+then Refresh.
 
-Settled hours only; never MAPE (many hours settle at $0).
+## How it is built
 
-```DAX
-MAE Forecast = AVERAGEX ( FILTER ( forecasts, NOT ISBLANK ( forecasts[pool_price] ) ),
-    ABS ( forecasts[pool_price] - forecasts[p50] ) )
+**Data.** `forecasts.csv` holds every forecast hour: the walk-forward backtest, replaced by
+live forecasts where both exist (`source` column). Power Query reads the CSVs from the
+`DataFolder` parameter.
 
-MAE Same Hour Yesterday = AVERAGEX (
-    FILTER ( forecasts, NOT ISBLANK ( forecasts[pool_price] )
-        && NOT ISBLANK ( forecasts[same_hour_yesterday] ) ),
-    ABS ( forecasts[pool_price] - forecasts[same_hour_yesterday] ) )
+**Model** (`AlbertaPower.SemanticModel/definition/*.tmdl`):
+- `Forecasts` (fact, one row per hour) → `Date` (calculated calendar on Alberta local date).
+- `Backtest Metrics` and `Scorecard`: standalone tables.
+- Seven what-if parameter tables (`Site Load`, `Turbine Min`, `Turbine Max`, `Heat Rate`,
+  `Gas Price`, `VOM`, `Flexible Load`), each with a `... Value` measure that falls back
+  to the default site when nothing is selected.
+- Measures on `Forecasts`, by display folder: Accuracy (MAE, skill, coverage), Spikes
+  (hours, alerts, precision, recall), Profile (hourly averages), Cogeneration.
 
-MAE Skill = 1 - DIVIDE ( [MAE Forecast], [MAE Same Hour Yesterday] )
+**Cogeneration DAX** repeats the Python rules in `decision/`:
+- Turbine: maximum when the strategy's price signal (P50, same hour yesterday, or actual
+  price) is above fuel cost (heat rate × gas + O&M), else the must-run minimum.
+- Flexible load: `shift_<strategy>` in the CSV marks the 3 hours each day the strategy
+  moves load out of (-1) and into (+1); the slider sets how many MW move.
+- Cost per hour = generation × fuel cost + (load − generation) × actual price, summed over
+  settled hours. Savings are against the same-hour-yesterday plan.
 
-P10-P90 Coverage = DIVIDE (
-    COUNTROWS ( FILTER ( forecasts, NOT ISBLANK ( forecasts[pool_price] )
-        && forecasts[pool_price] >= forecasts[p10] && forecasts[pool_price] <= forecasts[p90] ) ),
-    COUNTROWS ( FILTER ( forecasts, NOT ISBLANK ( forecasts[pool_price] ) ) ) )
+Gas is one $/GJ slider here. Daily gas prices (your own AECO file) are only in the
+Streamlit Cogeneration page.
 
-Spike Hours = COUNTROWS ( FILTER ( forecasts, forecasts[pool_price] > 200 ) )
+**Why a PBIP and not a .pbix:** the report and model are plain text (TMDL and JSON), so
+they diff and review like code. The files were written outside Desktop and checked with
+Microsoft's `powerbi-report-author validate` and the Power BI modeling engine (the model
+loads; every visual field exists). DAX itself is checked only when Desktop refreshes.
 
-Saved vs Baseline = SUM ( cogeneration[cost_baseline] ) - SUM ( cogeneration[cost_forecast] )
+## Screenshots
 
-Perfect Foresight Savings = SUM ( cogeneration[cost_baseline] ) - SUM ( cogeneration[cost_perfect] )
-
-Share of Perfect = DIVIDE ( [Saved vs Baseline], [Perfect Foresight Savings] )
-
-Cumulative Saved = CALCULATE ( [Saved vs Baseline],
-    FILTER ( ALLSELECTED ( 'Date' ), 'Date'[Date] <= MAX ( 'Date'[Date] ) ) )
-```
-
-## 4. Pages
-
-Use the app's colours: forecast `#257de0`, actual `#f47230`, baseline `#00b894`.
-One value axis per chart. Put a `Date[Year]` slicer at the top of each page.
-
-1. **Overview.** Cards: MAE Forecast, MAE Skill, P10-P90 Coverage, Spike Hours.
-   Line chart of `forecasts[p50]` and `forecasts[pool_price]` by `time_local`.
-2. **Accuracy.** Matrix from `backtest_metrics.csv` (year × metric). Table from
-   `scorecard.csv` with conditional formatting on `result` (icon plus text, not colour alone).
-3. **Cogeneration.** Cards: Saved vs Baseline, Share of Perfect. Line chart of
-   Cumulative Saved by `Date[Date]`. Column chart of `cogeneration[net_import_mw]`
-   by `hour_ending` for one selected day.
-4. **Market.** Load and net load forecast vs price by month; wind and solar forecast
-   vs actual (one chart each).
-
-To refresh: run the export again, then Home → Refresh.
+Save page screenshots to `screenshots/` (`overview.png`, `day-forecast.png`,
+`accuracy.png`, `cogeneration.png`); the main README shows them.

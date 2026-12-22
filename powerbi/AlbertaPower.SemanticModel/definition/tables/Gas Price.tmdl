@@ -1,0 +1,17 @@
+/// What-if parameter: AECO gas price, $/GJ.
+table 'Gas Price'
+
+	/// Selected value, or 2 when none is selected.
+	measure 'Gas Price Value' = SELECTEDVALUE ( 'Gas Price'[Gas Price], 2 )
+		formatString: 0.00
+
+	column 'Gas Price'
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: [Gas Price]
+
+	partition 'Gas Price' = calculated
+		mode: import
+		source = SELECTCOLUMNS ( GENERATESERIES ( 0, 200, 1 ), "Gas Price", [Value] / 20 )
+

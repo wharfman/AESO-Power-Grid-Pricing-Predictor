@@ -40,11 +40,16 @@ def plans(site: SiteConfig, pred: pd.DataFrame, gas) -> dict[str, pd.DataFrame]:
 
 
 def compare_strategies(site: SiteConfig, pred: pd.DataFrame, gas) -> pd.DataFrame:
-    """Hourly cost of each strategy on settled hours (columns: forecast, baseline, perfect)."""
-    pred = pred[pred["pool_price"].notna()]
+    """Hourly cost of each strategy on settled hours (columns: forecast, baseline, perfect).
+
+    Plans cover whole days (as made at issue time); only settled hours are costed.
+    """
+    settled = pred["pool_price"].notna()
     if not isinstance(gas, (int, float)):
         gas = gas.reindex(pred.index)
-    return pd.DataFrame({name: settle_plan(plan, pred["pool_price"], gas, site)
+    gas_settled = gas if isinstance(gas, (int, float)) else gas[settled]
+    return pd.DataFrame({name: settle_plan(plan[settled], pred.loc[settled, "pool_price"],
+                                           gas_settled, site)
                          for name, plan in plans(site, pred, gas).items()})
 
 

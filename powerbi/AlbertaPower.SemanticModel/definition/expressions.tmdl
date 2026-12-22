@@ -1,0 +1,4 @@
+/// Folder holding the CSVs written by `python powerbi/export.py`. Change it under
+/// Transform data > Edit parameters if the repo lives elsewhere.
+expression DataFolder = "C:\Projects\AESO-Power-Grid-Pricing-Predictor\powerbi\data" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+

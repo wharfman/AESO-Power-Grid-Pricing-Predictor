@@ -1,0 +1,17 @@
+/// What-if parameter: Variable O&M, $/MWh.
+table VOM
+
+	/// Selected value, or 4 when none is selected.
+	measure 'VOM Value' = SELECTEDVALUE ( 'VOM'[VOM], 4 )
+		formatString: 0.0
+
+	column VOM
+		dataType: double
+		formatString: 0.0
+		summarizeBy: none
+		sourceColumn: [VOM]
+
+	partition VOM = calculated
+		mode: import
+		source = SELECTCOLUMNS ( GENERATESERIES ( 0, 40, 1 ), "VOM", [Value] / 2 )
+

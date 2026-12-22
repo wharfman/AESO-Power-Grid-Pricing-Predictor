@@ -1,0 +1,17 @@
+/// What-if parameter: Heat rate, GJ/MWh.
+table 'Heat Rate'
+
+	/// Selected value, or 9.5 when none is selected.
+	measure 'Heat Rate Value' = SELECTEDVALUE ( 'Heat Rate'[Heat Rate], 9.5 )
+		formatString: 0.00
+
+	column 'Heat Rate'
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: [Heat Rate]
+
+	partition 'Heat Rate' = calculated
+		mode: import
+		source = SELECTCOLUMNS ( GENERATESERIES ( 24, 64, 1 ), "Heat Rate", [Value] / 4 )
+

@@ -1,0 +1,79 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "4b95b504dd9c3482e166",
+  "position": {
+    "x": 20,
+    "y": 120,
+    "z": 1000,
+    "height": 100,
+    "width": 1240,
+    "tabOrder": 1000
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Forecasts"
+                    }
+                  },
+                  "Property": "Forecast MAE"
+                }
+              },
+              "queryRef": "Forecasts.Forecast MAE",
+              "nativeQueryRef": "Forecast MAE"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Forecasts"
+                    }
+                  },
+                  "Property": "Same Hour Yesterday MAE"
+                }
+              },
+              "queryRef": "Forecasts.Same Hour Yesterday MAE",
+              "nativeQueryRef": "Same Hour Yesterday MAE"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Forecasts"
+                    }
+                  },
+                  "Property": "Spike Hours"
+                }
+              },
+              "queryRef": "Forecasts.Spike Hours",
+              "nativeQueryRef": "Spike Hours"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Forecasts"
+                    }
+                  },
+                  "Property": "Spike Alerts"
+                }
+              },
+              "queryRef": "Forecasts.Spike Alerts",
+              "nativeQueryRef": "Spike Alerts"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

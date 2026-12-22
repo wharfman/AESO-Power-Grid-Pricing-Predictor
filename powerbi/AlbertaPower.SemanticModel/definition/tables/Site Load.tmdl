@@ -1,0 +1,17 @@
+/// What-if parameter: Site electricity load, MW.
+table 'Site Load'
+
+	/// Selected value, or 100 when none is selected.
+	measure 'Site Load Value' = SELECTEDVALUE ( 'Site Load'[Site Load], 100 )
+		formatString: 0
+
+	column 'Site Load'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: [Site Load]
+
+	partition 'Site Load' = calculated
+		mode: import
+		source = SELECTCOLUMNS ( GENERATESERIES ( 0, 500, 5 ), "Site Load", [Value] )
+

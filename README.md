@@ -5,7 +5,12 @@ price forecast (P10/P50/P90 and the probability of a price above $200/MWh), tied
 a cogeneration page that shows when to generate, buy, or shift load, and what the
 forecast is worth in dollars.
 
-> Status: phases 1 to 3 built (backtest, live pipeline, cogeneration page, Power BI export). Screenshot and live link to come.
+The main frontend is a **Power BI report** ([`powerbi/`](powerbi/README.md)): accuracy,
+hourly forecasts, the backtest scorecard, and a cogeneration page with what-if sliders.
+A Streamlit app (`app/`) covers the same ground plus the live forecast page and your own
+daily gas prices.
+
+> Status: phases 1 to 3 built (backtest, live pipeline, cogeneration layer, Power BI report). Screenshots to come.
 
 ## Problem
 Gas supplied about 77% of Alberta's 2025 generation, and many oil sands sites run
@@ -60,7 +65,8 @@ prices, on the Cogeneration page.
 | `features/` | Point-in-time features: forecast issued at local midnight, only data known then |
 | `models/` | Baselines, scikit-learn quantile models, walk-forward backtest |
 | `decision/` | Spark spread, dispatch, savings |
-| `app/` | Streamlit app |
+| `powerbi/` | Power BI report (PBIP: TMDL model, PBIR pages) and its CSV export |
+| `app/` | Streamlit app (live forecasts, site calculator with daily gas prices) |
 | `tests/` | Leakage, daylight-saving and metric tests |
 | `docs/` | [Data dictionary](docs/data_dictionary.md), [model card](docs/model_card.md), [market notes](docs/market_notes.md) |
 
@@ -91,7 +97,8 @@ python -m ingest.aeso --mode backfill                 # 2022 to today, about 20 
 dbt build --project-dir transform --profiles-dir transform
 python -m models.backtest                             # about 5 minutes
 python -m models.train
-streamlit run app/Home.py
+python powerbi/export.py                              # then open powerbi/AlbertaPower.pbip
+streamlit run app/Home.py                             # optional
 pytest
 ```
 

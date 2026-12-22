@@ -1,0 +1,85 @@
+/// Walk-forward backtest metrics by year and method. From backtest_metrics.csv.
+table 'Backtest Metrics'
+
+	column Year
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: year
+
+	column Method
+		dataType: string
+		summarizeBy: none
+		sourceColumn: method
+
+	column Hours
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: hours
+
+	column MAE
+		dataType: double
+		formatString: 0.0
+		summarizeBy: none
+		sourceColumn: mae
+
+	column Pinball
+		dataType: double
+		formatString: 0.0
+		summarizeBy: none
+		sourceColumn: pinball_avg
+
+	column 'P10-P90 coverage'
+		dataType: double
+		formatString: 0.0%
+		summarizeBy: none
+		sourceColumn: p10_p90_coverage
+
+	column 'Spike hours'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: spike_hours
+
+	column 'Spike precision'
+		dataType: double
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: spike_precision
+
+	column 'Spike recall'
+		dataType: double
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: spike_recall
+
+	column 'Spike Brier'
+		dataType: double
+		formatString: 0.000
+		summarizeBy: none
+		sourceColumn: spike_brier
+
+	partition 'Backtest Metrics' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\backtest_metrics.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Headers, {"year", "method", "hours", "mae", "pinball_avg", "p10_p90_coverage", "spike_hours", "spike_precision", "spike_recall", "spike_brier"}),
+				    Nulls = Table.ReplaceValue(Kept, "", null, Replacer.ReplaceValue, Table.ColumnNames(Kept)),
+				    Typed = Table.TransformColumnTypes(Nulls, {
+				    {"year", Int64.Type},
+				    {"method", type text},
+				    {"hours", Int64.Type},
+				    {"mae", type number},
+				    {"pinball_avg", type number},
+				    {"p10_p90_coverage", type number},
+				    {"spike_hours", Int64.Type},
+				    {"spike_precision", type number},
+				    {"spike_recall", type number},
+				    {"spike_brier", type number}
+				    }, "en-US")
+				in
+				    Typed
+

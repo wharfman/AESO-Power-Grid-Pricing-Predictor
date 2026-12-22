@@ -1,0 +1,322 @@
+/// One row per forecast hour: backtest, then live forecasts. From forecasts.csv.
+table Forecasts
+
+	/// Mean absolute error of P50 on settled hours, $/MWh.
+	measure 'Forecast MAE' =
+			AVERAGEX (
+			    FILTER ( Forecasts, NOT ISBLANK ( Forecasts[pool_price] ) && NOT ISBLANK ( Forecasts[p50] ) ),
+			    ABS ( Forecasts[pool_price] - Forecasts[p50] )
+			)
+		formatString: 0.0
+		displayFolder: Accuracy
+
+	/// Mean absolute error of the same-hour-yesterday baseline, $/MWh.
+	measure 'Same Hour Yesterday MAE' =
+			AVERAGEX (
+			    FILTER ( Forecasts, NOT ISBLANK ( Forecasts[pool_price] ) && NOT ISBLANK ( Forecasts[same_hour_yesterday] ) ),
+			    ABS ( Forecasts[pool_price] - Forecasts[same_hour_yesterday] )
+			)
+		formatString: 0.0
+		displayFolder: Accuracy
+
+	/// Mean absolute error of the same-hour-last-week baseline, $/MWh.
+	measure 'Same Hour Last Week MAE' =
+			AVERAGEX (
+			    FILTER ( Forecasts, NOT ISBLANK ( Forecasts[pool_price] ) && NOT ISBLANK ( Forecasts[same_hour_last_week] ) ),
+			    ABS ( Forecasts[pool_price] - Forecasts[same_hour_last_week] )
+			)
+		formatString: 0.0
+		displayFolder: Accuracy
+
+	/// Share of the baseline error removed by the forecast. Above 0 beats the baseline.
+	measure 'MAE Skill vs Yesterday' = 1 - DIVIDE ( [Forecast MAE], [Same Hour Yesterday MAE] )
+		formatString: 0%
+		displayFolder: Accuracy
+
+	/// Share of settled hours inside the P10 to P90 band. Target 80%.
+	measure 'P10-P90 Coverage' =
+			DIVIDE (
+			    COUNTROWS ( FILTER ( FILTER ( Forecasts, NOT ISBLANK ( Forecasts[pool_price] ) ), Forecasts[pool_price] >= Forecasts[p10] && Forecasts[pool_price] <= Forecasts[p90] ) ),
+			    COUNTROWS ( FILTER ( Forecasts, NOT ISBLANK ( Forecasts[pool_price] ) ) )
+			)
+		formatString: 0.0%
+		displayFolder: Accuracy
+
+	/// Settled hours above $200/MWh.
+	measure 'Spike Hours' = COUNTROWS ( FILTER ( Forecasts, Forecasts[pool_price] > 200 ) ) + 0
+		formatString: #,0
+		displayFolder: Spikes
+
+	/// Hours the model flagged as likely above $200/MWh.
+	measure 'Spike Alerts' = COUNTROWS ( FILTER ( Forecasts, Forecasts[spike_alert] = 1 ) ) + 0
+		formatString: #,0
+		displayFolder: Spikes
+
+	/// Alerts that turned out to be spike hours.
+	measure 'Spike Alert Hits' = COUNTROWS ( FILTER ( Forecasts, Forecasts[spike_alert] = 1 && Forecasts[pool_price] > 200 ) ) + 0
+		formatString: #,0
+		displayFolder: Spikes
+
+	/// Share of alerts that were spikes.
+	measure 'Spike Precision' = DIVIDE ( [Spike Alert Hits], [Spike Alerts] )
+		formatString: 0%
+		displayFolder: Spikes
+
+	/// Share of spikes that were alerted.
+	measure 'Spike Recall' = DIVIDE ( [Spike Alert Hits], [Spike Hours] )
+		formatString: 0%
+		displayFolder: Spikes
+
+	/// Average P10, $/MWh.
+	measure 'Forecast P10' = AVERAGE ( Forecasts[p10] )
+		formatString: 0.00
+		displayFolder: Profile
+
+	/// Average P50, $/MWh.
+	measure 'Forecast P50' = AVERAGE ( Forecasts[p50] )
+		formatString: 0.00
+		displayFolder: Profile
+
+	/// Average P90, $/MWh.
+	measure 'Forecast P90' = AVERAGE ( Forecasts[p90] )
+		formatString: 0.00
+		displayFolder: Profile
+
+	/// Average settled pool price, $/MWh.
+	measure 'Actual Price' = AVERAGE ( Forecasts[pool_price] )
+		formatString: 0.00
+		displayFolder: Profile
+
+	/// Average same-hour-yesterday baseline, $/MWh.
+	measure 'Same Hour Yesterday' = AVERAGE ( Forecasts[same_hour_yesterday] )
+		formatString: 0.00
+		displayFolder: Profile
+
+	/// Average forecast probability that the price exceeds $200/MWh.
+	measure 'Spike Probability' = AVERAGE ( Forecasts[p_spike] )
+		formatString: 0%
+		displayFolder: Profile
+
+	/// Cost to generate one MWh: heat rate x gas + variable O&M, $/MWh.
+	measure 'Fuel Cost' = [Heat Rate Value] * [Gas Price Value] + [VOM Value]
+		formatString: 0.00
+		displayFolder: Cogeneration
+
+	/// Site energy cost when the plan follows our forecast (P50 decides the turbine).
+	measure 'Cost: Our Forecast' =
+			VAR _fuel = [Fuel Cost]
+			VAR _min = [Turbine Min Value]
+			VAR _max = [Turbine Max Value]
+			VAR _load = [Site Load Value]
+			VAR _flex = [Flexible Load Value]
+			RETURN
+			    SUMX (
+			        FILTER ( Forecasts, NOT ISBLANK ( Forecasts[pool_price] ) ),
+			        VAR _gen = IF ( Forecasts[p50] > _fuel, _max, _min )
+			        RETURN _gen * _fuel + ( _load + _flex * Forecasts[shift_forecast] - _gen ) * Forecasts[pool_price]
+			    )
+		formatString: \$#,0
+		displayFolder: Cogeneration
+
+	/// Site energy cost when the plan follows the same hour yesterday.
+	measure 'Cost: Baseline' =
+			VAR _fuel = [Fuel Cost]
+			VAR _min = [Turbine Min Value]
+			VAR _max = [Turbine Max Value]
+			VAR _load = [Site Load Value]
+			VAR _flex = [Flexible Load Value]
+			RETURN
+			    SUMX (
+			        FILTER ( Forecasts, NOT ISBLANK ( Forecasts[pool_price] ) ),
+			        VAR _gen = IF ( Forecasts[same_hour_yesterday] > _fuel, _max, _min )
+			        RETURN _gen * _fuel + ( _load + _flex * Forecasts[shift_baseline] - _gen ) * Forecasts[pool_price]
+			    )
+		formatString: \$#,0
+		displayFolder: Cogeneration
+
+	/// Site energy cost with actual prices known in advance: the lowest any plan can reach.
+	measure 'Cost: Perfect Foresight' =
+			VAR _fuel = [Fuel Cost]
+			VAR _min = [Turbine Min Value]
+			VAR _max = [Turbine Max Value]
+			VAR _load = [Site Load Value]
+			VAR _flex = [Flexible Load Value]
+			RETURN
+			    SUMX (
+			        FILTER ( Forecasts, NOT ISBLANK ( Forecasts[pool_price] ) ),
+			        VAR _gen = IF ( Forecasts[pool_price] > _fuel, _max, _min )
+			        RETURN _gen * _fuel + ( _load + _flex * Forecasts[shift_perfect] - _gen ) * Forecasts[pool_price]
+			    )
+		formatString: \$#,0
+		displayFolder: Cogeneration
+
+	/// Dollars saved by following our forecast instead of the baseline.
+	measure 'Saved vs Baseline' = [Cost: Baseline] - [Cost: Our Forecast]
+		formatString: \$#,0
+		displayFolder: Cogeneration
+
+	/// Dollars perfect foresight would save vs the baseline (upper bound).
+	measure 'Perfect Foresight Savings' = [Cost: Baseline] - [Cost: Perfect Foresight]
+		formatString: \$#,0
+		displayFolder: Cogeneration
+
+	/// Share of the perfect-foresight savings our forecast captures.
+	measure 'Share of Perfect' = DIVIDE ( [Saved vs Baseline], [Perfect Foresight Savings] )
+		formatString: 0%
+		displayFolder: Cogeneration
+
+	/// Saved vs baseline from the start of the selected period to each date.
+	measure 'Cumulative Saved' =
+			VAR _last = MAX ( 'Date'[Date] )
+			RETURN
+			    CALCULATE ( [Saved vs Baseline], FILTER ( ALLSELECTED ( 'Date' ), 'Date'[Date] <= _last ) )
+		formatString: \$#,0
+		displayFolder: Cogeneration
+
+	/// Perfect-foresight savings from the start of the selected period to each date.
+	measure 'Cumulative Perfect Savings' =
+			VAR _last = MAX ( 'Date'[Date] )
+			RETURN
+			    CALCULATE ( [Perfect Foresight Savings], FILTER ( ALLSELECTED ( 'Date' ), 'Date'[Date] <= _last ) )
+		formatString: \$#,0
+		displayFolder: Cogeneration
+
+	/// Average planned pool position under our forecast: positive buys, negative sells, MW.
+	measure 'Avg Pool Position (MW)' =
+			VAR _fuel = [Fuel Cost]
+			VAR _min = [Turbine Min Value]
+			VAR _max = [Turbine Max Value]
+			VAR _load = [Site Load Value]
+			VAR _flex = [Flexible Load Value]
+			RETURN
+			    AVERAGEX (
+			        Forecasts,
+			        _load + _flex * Forecasts[shift_forecast] - IF ( Forecasts[p50] > _fuel, _max, _min )
+			    )
+		formatString: #,0
+		displayFolder: Cogeneration
+
+	column 'Hour start (UTC)'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		summarizeBy: none
+		sourceColumn: hour_start_utc
+
+	column 'Time (local)'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		summarizeBy: none
+		sourceColumn: time_local
+
+	column 'Date (local)'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: date_local
+
+	column 'Hour ending'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: hour_ending
+
+	column p10
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: p10
+
+	column p50
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: p50
+
+	column p90
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: p90
+
+	column p_spike
+		dataType: double
+		formatString: 0.0%
+		summarizeBy: none
+		sourceColumn: p_spike
+
+	column spike_alert
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: spike_alert
+
+	column pool_price
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: pool_price
+
+	column same_hour_yesterday
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: same_hour_yesterday
+
+	column same_hour_last_week
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: same_hour_last_week
+
+	column source
+		dataType: string
+		summarizeBy: none
+		sourceColumn: source
+
+	column shift_forecast
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: shift_forecast
+
+	column shift_baseline
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: shift_baseline
+
+	column shift_perfect
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: shift_perfect
+
+	partition Forecasts = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\forecasts.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Headers, {"hour_start_utc", "time_local", "date_local", "hour_ending", "p10", "p50", "p90", "p_spike", "spike_alert", "pool_price", "same_hour_yesterday", "same_hour_last_week", "source", "shift_forecast", "shift_baseline", "shift_perfect"}),
+				    Nulls = Table.ReplaceValue(Kept, "", null, Replacer.ReplaceValue, Table.ColumnNames(Kept)),
+				    Typed = Table.TransformColumnTypes(Nulls, {
+				    {"hour_start_utc", type datetime},
+				    {"time_local", type datetime},
+				    {"date_local", type date},
+				    {"hour_ending", Int64.Type},
+				    {"p10", type number},
+				    {"p50", type number},
+				    {"p90", type number},
+				    {"p_spike", type number},
+				    {"spike_alert", Int64.Type},
+				    {"pool_price", type number},
+				    {"same_hour_yesterday", type number},
+				    {"same_hour_last_week", type number},
+				    {"source", type text},
+				    {"shift_forecast", Int64.Type},
+				    {"shift_baseline", Int64.Type},
+				    {"shift_perfect", Int64.Type}
+				    }, "en-US")
+				in
+				    Typed
+

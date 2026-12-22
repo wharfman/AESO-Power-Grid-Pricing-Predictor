@@ -28,6 +28,9 @@ transform/logs/
 # Power BI temp files
 powerbi/~$*.pbix
 powerbi/data/
+# Power BI Desktop per-user state and data cache inside the PBIP
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
 
 # OS / editor
 .DS_Store

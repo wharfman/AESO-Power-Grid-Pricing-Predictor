@@ -1,0 +1,17 @@
+/// What-if parameter: Turbine must-run minimum (steam), MW.
+table 'Turbine Min'
+
+	/// Selected value, or 40 when none is selected.
+	measure 'Turbine Min Value' = SELECTEDVALUE ( 'Turbine Min'[Turbine Min], 40 )
+		formatString: 0
+
+	column 'Turbine Min'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: [Turbine Min]
+
+	partition 'Turbine Min' = calculated
+		mode: import
+		source = SELECTCOLUMNS ( GENERATESERIES ( 0, 300, 5 ), "Turbine Min", [Value] )
+

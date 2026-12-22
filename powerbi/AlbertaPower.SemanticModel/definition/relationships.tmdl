@@ -1,0 +1,4 @@
+relationship 'Forecasts to Date'
+	fromColumn: Forecasts.'Date (local)'
+	toColumn: Date.Date
+
