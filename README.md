@@ -1,27 +1,36 @@
 # Alberta Power Forecast
 
-A decision tool for gas-fired and oil sands power users in Alberta: a day-ahead pool
-price forecast (P10/P50/P90 and the probability of a price above $200/MWh), tied to
-a cogeneration page that shows when to generate, buy, or shift load, and what the
-forecast is worth in dollars.
+[![tests](https://github.com/wharfman/AESO-Power-Grid-Pricing-Predictor/actions/workflows/tests.yml/badge.svg)](https://github.com/wharfman/AESO-Power-Grid-Pricing-Predictor/actions/workflows/tests.yml)
+[![dotnet](https://github.com/wharfman/AESO-Power-Grid-Pricing-Predictor/actions/workflows/dotnet.yml/badge.svg)](https://github.com/wharfman/AESO-Power-Grid-Pricing-Predictor/actions/workflows/dotnet.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 
-The main frontend is a **Power BI report** ([`powerbi/`](powerbi/README.md)): accuracy,
-hourly forecasts, the backtest scorecard, and a cogeneration page with what-if sliders.
-A Streamlit app (`app/`) covers the same ground plus the live forecast page and your own
-daily gas prices.
+Day-ahead forecasts of the Alberta (AESO) pool price, built as a decision tool for
+gas-fired and oil sands cogeneration sites that both buy and sell power.
 
-> Status: phases 1 to 3 built (backtest, live pipeline, cogeneration layer, Power BI report). Screenshots to come.
+Each morning it forecasts every hour of the day with a P10–P50–P90 price range and the
+probability of a spike above $200/MWh. It then turns that forecast into a plan
+(generate, buy from the pool, or shift load) and shows what the plan is worth in dollars.
 
-## Problem
-Gas supplied about 77% of Alberta's 2025 generation, and many oil sands sites run
-their own cogeneration, so they both buy and sell power. Whether to run the turbine,
-buy from the pool or move flexible load depends on tomorrow's hourly price, and
-on how likely a spike is. A single price chart doesn't answer that. A calibrated
-range does.
+## Features
 
-## Result
-Walk-forward backtest: each month is forecast by a model trained only on earlier
-data. Mean absolute error, $/MWh (lower is better):
+- **Probabilistic forecasts**: scikit-learn quantile models with conformally
+  calibrated ranges and a spike probability, issued at local midnight.
+- **Leakage-safe by design**: features use only what was known at issue time. Tests
+  enforce it.
+- **Honest evaluation**: walk-forward backtest, results by year, compared with naive
+  baselines, and a pass/fail scorecard.
+- **Decision layer**: spark spread, turbine dispatch and load shifting, settled at
+  actual prices against perfect foresight.
+- **Live pipeline**: GitHub Actions snapshot AESO forecasts every hour and store one
+  forecast per day, never overwritten. A tracker scores each forecast against settled
+  prices.
+- **Frontends**: a Power BI report (main), a Streamlit app, and an ASP.NET Core API.
+
+## Results
+
+Walk-forward backtest: each month is forecast by a model trained only on earlier data.
+Mean absolute error in $/MWh, lower is better.
 
 | Year | Mean price | Model (P50) | Same hour yesterday | Same hour last week |
 |---|---|---|---|---|
@@ -30,114 +39,106 @@ data. Mean absolute error, $/MWh (lower is better):
 | 2025 | $43.7 | **28.2** | 45.6 | 49.5 |
 | 2026 (to Dec 21) | $33.5 | **20.9** | 34.5 | 39.0 |
 
-The model beats both baselines by 23 to 39% every year, and its conformally
-calibrated P10 to P90 range holds 82 to 83% of actual prices (target 80%). Known gap:
-spike alerts are weak now that spikes are rare (2% of hours in 2026). Recency
-weighting improved the spike probabilities in a pre-registered experiment
-([results](docs/experiments/spike_recency.md)), but alerts still lose to the naive
-baseline in 2026. Every backtest ends with a pass/fail [scorecard](docs/model_card.md#scorecard)
-against minimum bars; the current model fails 26 checks, mostly on spikes. See the [model card](docs/model_card.md).
+- The model beats both baselines by 23–39% every year.
+- The P10–P90 range holds 82–83% of actual prices (target 80%).
+- For an illustrative 100 MW oil sands site, plans built from the forecast save
+  $2.7M–$5.9M a year compared with plans built from yesterday's prices. That captures
+  62–74% of what perfect foresight would save.
 
-### What it is worth to a cogeneration site
-An illustrative oil sands site (100 MW load, turbine 40 to 130 MW, heat rate
-9.5 GJ/MWh, $4/MWh O&M, 10 MW of flexible load moved 3 hours a day, gas at the
-monthly Alberta market price)
-plans each day from the midnight forecast: run the turbine at maximum when the
-forecast is above fuel cost, sell the surplus, and move flexible load out of the
-riskiest hours. Every plan is settled at actual prices. Savings vs the same plan
-built from same-hour-yesterday prices:
+Known weakness: spike alerts. Spikes are now rare (2% of hours in 2026), and the alerts
+still lose to a naive baseline. See the [model card](docs/model_card.md) for the full
+scorecard and limitations.
 
-| Year | Saved by our forecast | Saved with perfect foresight | Share captured |
-|---|---|---|---|
-| 2023 | $2.9M | $4.8M | 62% |
-| 2024 | $2.7M | $4.0M | 66% |
-| 2025 | $5.9M | $8.0M | 74% |
-| 2026 (to Dec 21) | $3.8M | $5.9M | 65% |
+## Architecture
 
-Energy costs only (no transmission, demand charges, carbon or steam value). Most of
-the value comes from the turbine decision. Gas is the monthly NIT (AECO hub) price from
-the Government of Alberta's *Monthly reference price calculations* (Open Government
-Licence - Alberta; months not yet published repeat the latest). Try other sites, a fixed
-gas price, or your own daily AECO prices on the Cogeneration page.
-
-## How it works
-| Folder | Purpose |
-|---|---|
-| `ingest/` | AESO API (pool price, load) and AESO yearly wind and solar files into DuckDB; monthly Alberta gas price into `data/gas_reference_monthly.csv` |
-| `transform/` | dbt models and data tests (DuckDB) |
-| `features/` | Point-in-time features: forecast issued at local midnight, only data known then |
-| `models/` | Baselines, scikit-learn quantile models, walk-forward backtest |
-| `decision/` | Spark spread, dispatch, savings |
-| `powerbi/` | Power BI report (PBIP: TMDL model, PBIR pages) and its CSV export |
-| `dotnet/` | C#/.NET 10: ASP.NET Core API over the DuckDB warehouse and live forecasts, xUnit tests |
-| `app/` | Streamlit app (live forecasts, site calculator with daily gas prices) |
-| `tests/` | Leakage, daylight-saving and metric tests |
-| `docs/` | [Data dictionary](docs/data_dictionary.md), [model card](docs/model_card.md), [market notes](docs/market_notes.md) |
-
-Design rules: forecast wind and load only, never actuals; no merit order (published
-about 60 days late); no MAPE (many hours settle at $0); no random splits; results by year.
-
-## Live pipeline
-Two GitHub Actions workflows run the forecast in public:
-- **Hourly** (`ingest_hourly.yml`): snapshots AESO's rolling 7-day wind and solar
-  forecasts, the load forecast and the generator outage plan, so the record shows
-  what was known when.
-- **Daily** (`forecast_daily.yml`, just after local midnight): rebuilds the warehouse,
-  retrains, issues today's P10/P50/P90 and spike forecast, stores it unchanged, and
-  scores past forecasts against settled prices.
-
-Everything is written to the [`data` branch](../../tree/data), and the app's **Live**
-page reads it from there. Late or incomplete forecasts are shown but not scored.
-
-To enable: add the repository secret `AESO_API_KEY` (Settings → Secrets and
-variables → Actions). To publish the app, deploy `app/Home.py` on
-[Streamlit Community Cloud](https://streamlit.io/cloud).
-
-## Forecast API (.NET)
-`dotnet/` holds a C# solution (.NET 10), run locally:
-- **`AlbertaPower.Api`** (ASP.NET Core minimal API, OpenAPI at `/openapi/v1.json`):
-  - `GET /api/market?from=&to=`: settled hours from the DuckDB warehouse
-    (`fct_hourly_market`: price, load, wind/solar, outages), UTC dates, read-only;
-  - `GET /api/forecasts`, `/api/forecasts/latest`, `/api/forecasts/{date}`: live forecasts
-    from the tracker files on the `data` branch;
-  - `GET /api/accuracy`: live MAE vs same hour yesterday on scorable hours.
-
-  The Power BI **Live** page reads the forecast endpoints.
-- **`AlbertaPower.Core`** (shared) and **`AlbertaPower.Tests`** (xUnit: a real tracker
-  file as fixture, a temporary DuckDB warehouse, the scoring rule, the API endpoints).
-
-```bash
-dotnet test dotnet/AlbertaPower.slnx
-dotnet run --project dotnet/AlbertaPower.Api      # http://localhost:5080/api/market?from=2026-12-01
+```mermaid
+flowchart LR
+    A[AESO API and files<br/>gas price PDFs] --> B[ingest]
+    B --> C[(DuckDB warehouse)]
+    C --> D[dbt marts]
+    D --> E[point-in-time features]
+    E --> F[scikit-learn models]
+    F --> G[decision layer]
+    G --> H[Power BI / Streamlit]
+    F -. daily forecasts .-> I[data branch]
+    I --> J[.NET API]
+    C --> J
+    J --> H
 ```
-The warehouse path is `Warehouse:Path` in `appsettings.json` (relative to the API
-project folder). The API opens the file read-only per request; it cannot open it while a
-Python backfill or `dbt build` is writing. `.github/workflows/dotnet.yml` runs the tests.
 
-## Quick start
+| Folder | Contents |
+|---|---|
+| [`ingest/`](ingest) | AESO API, wind/solar files and gas price pulls into DuckDB |
+| [`transform/`](transform) | dbt models and data tests |
+| [`features/`](features) | Point-in-time features |
+| [`models/`](models) | Training, backtest, scorecard, live forecast and tracker |
+| [`decision/`](decision) | Spark spread, dispatch, savings |
+| [`powerbi/`](powerbi/README.md) | Power BI report (PBIP) and its data export |
+| [`dotnet/`](dotnet/README.md) | C# forecast API and tests |
+| [`app/`](app) | Streamlit app |
+
+## Getting started
+
+### Prerequisites
+
+- Python 3.11+
+- A free AESO API key from the [AESO developer portal](https://developer-apim.aeso.ca/)
+- Optional: Power BI Desktop and the .NET 10 SDK
+
+### Installation
+
 ```bash
+git clone https://github.com/wharfman/AESO-Power-Grid-Pricing-Predictor.git
+cd AESO-Power-Grid-Pricing-Predictor
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-cp .env.example .env                                  # add AESO_API_KEY (free, self-serve)
-python -m ingest.aeso --mode backfill                 # 2022 to today, about 1.5 minutes
-dbt build --project-dir transform --profiles-dir transform
-python -m models.backtest                             # about 5 minutes
-python -m models.train
-python -m ingest.gas_reference                        # optional: refresh the committed monthly gas prices
-python powerbi/export.py                              # then open powerbi/AlbertaPower.pbip
-streamlit run app/Home.py                             # optional
-pytest
+cp .env.example .env                                  # then add your AESO_API_KEY
 ```
 
-## What locational pricing would break
-Alberta's market surveillance agency expects locational prices to replace the single
-pool price in 2028 (earlier sources said mid-2027). This model forecasts one
-province-wide price from province-wide inputs, so the target, the features, the
-price history and the dispatch math would all need location-specific versions.
-Details in [market notes](docs/market_notes.md).
+### Usage
+
+```bash
+python -m ingest.aeso --mode backfill                 # 2022 to today (~1.5 min)
+dbt build --project-dir transform --profiles-dir transform
+python -m models.backtest                             # walk-forward backtest (~5 min)
+python -m models.train                                # final model
+
+python powerbi/export.py                              # then open powerbi/AlbertaPower.pbip
+streamlit run app/Home.py
+dotnet run --project dotnet/AlbertaPower.Api          # http://localhost:5080
+```
+
+### Tests
+
+```bash
+pytest && ruff check .
+dotnet test dotnet/AlbertaPower.slnx
+```
+
+### Live pipeline
+
+To run the live forecast from your fork, add the repository secret `AESO_API_KEY`. The
+hourly and daily workflows write to the [`data` branch](../../tree/data), which the Live
+pages read.
+
+## Documentation
+
+- [Model card](docs/model_card.md): method, scorecard, limitations
+- [Data dictionary](docs/data_dictionary.md): tables and columns
+- [Market notes](docs/market_notes.md): data sources, gas prices, locational pricing
+- [Experiments](docs/experiments): pre-registered model changes and their results
+
+## Limitations
+
+- Energy costs only: no transmission, demand charges, carbon or steam value.
+- AESO's wind and solar files carry no forecast issue time.
+- Alberta plans to replace the single pool price with locational prices (expected
+  around 2028). That would break this model's target and inputs; see
+  [market notes](docs/market_notes.md#restructured-energy-market-locational-pricing).
 
 ## Roadmap
-1. ~~Apply-ready: historical data, baselines, one scikit-learn model, Streamlit page, README.~~
-2. ~~Live pipeline: scheduled ingestion, stored forecasts, public accuracy tracker.~~
-3. ~~Oil and gas layer: cogeneration page and Power BI report.~~
-4. Databricks port.
+
+- [x] Historical data, baselines, scikit-learn models, backtest
+- [x] Live pipeline and accuracy tracker
+- [x] Cogeneration decision layer, Power BI report, .NET API
+- [ ] Databricks port
