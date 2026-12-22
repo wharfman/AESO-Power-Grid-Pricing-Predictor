@@ -27,8 +27,10 @@ data. Mean absolute error, $/MWh (lower is better):
 
 The model beats both baselines by 23 to 39% every year, and its conformally
 calibrated P10 to P90 range holds 82 to 83% of actual prices (target 80%). Known gap:
-the spike probability is too high now that spikes are rare (2% of hours in 2026), so
-spike alerts lose to the naive baseline in 2026. See the [model card](docs/model_card.md).
+spike alerts are weak now that spikes are rare (2% of hours in 2026). Recency
+weighting improved the spike probabilities in a pre-registered experiment
+([results](docs/experiments/spike_recency.md)), but alerts still trail the naive
+baseline in 2025 and 2026. See the [model card](docs/model_card.md).
 
 ## How it works
 | Folder | Purpose |

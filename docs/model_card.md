@@ -7,7 +7,9 @@ daylight saving. Outputs per hour: P10, P50, P90 and P(price > $200/MWh).
 
 ## Model
 scikit-learn `HistGradientBoostingRegressor(loss="quantile")`, one per quantile,
-plus an isotonic-calibrated `HistGradientBoostingClassifier` for spikes.
+plus an isotonic-calibrated `HistGradientBoostingClassifier` for spikes. The spike
+classifier weights training hours by age (weight halves every 180 days), adopted
+after a pre-registered experiment: [experiments/spike_recency.md](experiments/spike_recency.md).
 Quantiles are sorted to prevent crossing and clipped to the $0 to $999.99 market bounds.
 
 Calibration: the last 90 days of each training set are held out from a first fit.
@@ -47,21 +49,25 @@ Spike alerts (price > $200/MWh). The baseline alerts when yesterday's same hour 
 
 | Year | Spike hours | Model precision | Model recall | Baseline precision / recall | Model Brier | Constant-rate Brier* |
 |---|---|---|---|---|---|---|
-| 2023 | 1,541 | 37% | 77% | 40% / 40% | 0.135 | 0.145 |
-| 2024 | 503 | 32% | 43% | 35% / 35% | 0.046 | 0.054 |
-| 2025 | 255 | 17% | 40% | 18% / 18% | 0.029 | 0.028 |
-| 2026 | 171 | 3% | 13% | 14% / 14% | 0.028 | 0.020 |
+| 2023 | 1,541 | 34% | 75% | 40% / 40% | 0.131 | 0.145 |
+| 2024 | 503 | 36% | 47% | 35% / 35% | 0.045 | 0.054 |
+| 2025 | 255 | 15% | 24% | 18% / 18% | 0.027 | 0.028 |
+| 2026 | 171 | 6% | 31% | 14% / 14% | 0.025 | 0.020 |
 
 \*Brier score of predicting that year's actual spike rate every hour (uses hindsight; a reference, not a baseline).
 
 Full table: `artifacts/backtest_metrics.csv` (regenerate with `python -m models.backtest`).
 
 ## Limitations
-- **Spike probabilities are too high since 2025.** Spikes fell from 18% of hours (2023)
-  to 2% (2026), but the classifier learns from all years since 2022: in 2026 its
-  average P(spike) is 7% against an actual 2%. Its Brier score is no better than a
-  constant rate in 2025 and worse in 2026, and its alerts lose to the
-  same-hour-yesterday baseline in 2026.
+- **Spike alerts are weak now that spikes are rare.** Spikes fell from 18% of hours
+  (2023) to 2% (2026). Recency weighting cut the 2026 average P(spike) from 7% to 3%
+  (actual 2%) and improved Brier every year, but the 2026 Brier is still worse than a
+  constant rate, and alerts still lose to the same-hour-yesterday baseline in 2025 and 2026.
+  Weighting also lowered 2025 recall (40% to 24%).
+- **A 365-day training window was better on error and calibration** in the same
+  experiment (2026 Brier 0.018) but failed the pre-set rule on ranking rare spikes
+  (2025 average precision down 15%), so it was not adopted. Worth retesting once
+  more rare-regime data exists.
 - **Unknown wind and solar forecast horizon.** AESO's yearly files hold one forecast
   per hour without an issue time. If it was made less than 24 hours ahead, the
   backtest is somewhat optimistic. The same applies to AESO's load forecast.

@@ -33,6 +33,15 @@ def brier_score(is_spike, p_spike) -> float:
     return float(np.mean((np.asarray(p_spike) - np.asarray(is_spike, dtype=float)) ** 2))
 
 
+def calibration_error(is_spike, p_spike, bins: int = 10) -> float:
+    """Expected calibration error: |mean forecast - event rate| per probability bin, weighted by count."""
+    y = np.asarray(is_spike, dtype=float)
+    p = np.asarray(p_spike, dtype=float)
+    which = np.minimum((p * bins).astype(int), bins - 1)
+    return float(sum(abs(p[which == b].mean() - y[which == b].mean()) * np.sum(which == b)
+                     for b in np.unique(which)) / len(p))
+
+
 def interval_coverage(y_true, p10, p90) -> float:
     """Share of hours inside the P10 to P90 band (target: 0.80)."""
     y = np.asarray(y_true)

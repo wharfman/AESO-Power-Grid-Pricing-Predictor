@@ -21,12 +21,16 @@ METRICS_PATH = Path("artifacts/backtest_metrics.csv")
 MIN_TRAIN_MONTHS = 12
 
 
-def walk_forward(data: pd.DataFrame) -> pd.DataFrame:
+def monthly_splits(data: pd.DataFrame):
+    """Yield (month, train, test): each test month with all earlier months as training data."""
     month = data["issue_time"].dt.tz_convert("America/Edmonton").dt.strftime("%Y-%m")
-    months = sorted(month.unique())[MIN_TRAIN_MONTHS:]
+    for m in sorted(month.unique())[MIN_TRAIN_MONTHS:]:
+        yield m, data[month < m], data[month == m]
+
+
+def walk_forward(data: pd.DataFrame) -> pd.DataFrame:
     out = []
-    for m in months:
-        train, test = data[month < m], data[month == m]
+    for m, train, test in monthly_splits(data):
         preds = predict(fit(train), test)
         out.append(test[["issue_time", "horizon_h", "pool_price", "spike"]].join(preds))
         print(f"{m}: trained on {len(train):,}, tested {len(test):,}, "

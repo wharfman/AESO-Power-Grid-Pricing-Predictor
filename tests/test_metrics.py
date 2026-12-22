@@ -31,3 +31,11 @@ def test_interval_coverage():
 def test_brier_score():
     assert metrics.brier_score([1, 0], [1.0, 0.0]) == 0.0
     assert metrics.brier_score([1, 0], [0.5, 0.5]) == 0.25
+
+
+def test_calibration_error():
+    assert metrics.calibration_error([0, 1, 0, 1], [0.0, 1.0, 0.0, 1.0]) == 0.0
+    # every forecast 0.5, half of events happen: perfectly calibrated
+    assert metrics.calibration_error([0, 1, 0, 1], [0.5] * 4) == 0.0
+    # forecast 0.9, events never happen
+    assert np.isclose(metrics.calibration_error([0, 0], [0.9, 0.9]), 0.9)

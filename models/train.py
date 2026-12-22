@@ -24,6 +24,9 @@ from features.build import FEATURE_COLUMNS, build_features, load_market
 
 QUANTILES = (0.1, 0.5, 0.9)
 CALIBRATION_DAYS = 90
+# Spike classifier recency: weight halves every 180 days (adopted). Options tested in
+# models/experiment_spike_recency.py; see docs/experiments/spike_recency.md.
+SPIKE_RECENCY: dict = {"half_life_days": 180}
 MODEL_PATH = Path("artifacts/model.joblib")
 
 
@@ -48,32 +51,61 @@ def best_spike_threshold(is_spike, p_spike, default: float = 0.5) -> float:
     return float(thresholds[np.argmax(f1)])
 
 
-def _fit_models(train: pd.DataFrame) -> dict:
+def recency_subset(
+    train: pd.DataFrame, window_days: int | None = None, half_life_days: float | None = None
+) -> tuple[pd.DataFrame, np.ndarray | None]:
+    """Optionally keep only the last `window_days` and/or weight rows by age (weight 0.5 at `half_life_days`)."""
+    newest = train.index.max()
+    if window_days is not None:
+        train = train[train.index > newest - pd.Timedelta(days=window_days)]
+    weights = None
+    if half_life_days is not None:
+        age_days = (newest - train.index) / pd.Timedelta(days=1)
+        weights = 0.5 ** (np.asarray(age_days) / half_life_days)
+    return train, weights
+
+
+def _split_calibration(train: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    cutoff = train.index.max() - pd.Timedelta(days=CALIBRATION_DAYS)
+    return train[train.index <= cutoff], train[train.index > cutoff]
+
+
+def _fit_quantiles(train: pd.DataFrame) -> dict:
     X, y = train[FEATURE_COLUMNS], train["pool_price"]
-    models = {
+    return {
         q: HistGradientBoostingRegressor(loss="quantile", quantile=q, max_iter=300, random_state=0).fit(X, y)
         for q in QUANTILES
     }
-    models["spike"] = CalibratedClassifierCV(
+
+
+def _fit_spike_classifier(train: pd.DataFrame, recency: dict):
+    train, weights = recency_subset(train, **recency)
+    return CalibratedClassifierCV(
         HistGradientBoostingClassifier(max_iter=300, random_state=0), method="isotonic", cv=3
-    ).fit(X, train["spike"])
+    ).fit(train[FEATURE_COLUMNS], train["spike"], sample_weight=weights)
+
+
+def fit_spike(train: pd.DataFrame, recency: dict | None = None):
+    """Spike classifier fit on all of `train`, and its alert threshold set on the calibration window."""
+    recency = SPIKE_RECENCY if recency is None else recency
+    proper, calib = _split_calibration(train)
+    p_calib = _fit_spike_classifier(proper, recency).predict_proba(calib[FEATURE_COLUMNS])[:, 1]
+    return _fit_spike_classifier(train, recency), best_spike_threshold(calib["spike"], p_calib)
+
+
+def fit(train: pd.DataFrame) -> dict:
+    proper, calib = _split_calibration(train)
+    proper_models = _fit_quantiles(proper)
+    q = np.sort(np.column_stack([proper_models[q].predict(calib[FEATURE_COLUMNS]) for q in QUANTILES]), axis=1)
+    models = _fit_quantiles(train)
+    models["interval_adjust"] = conformal_adjustment(calib["pool_price"], q[:, 0], q[:, 2])
+    models["spike"], models["spike_threshold"] = fit_spike(train)
     return models
 
 
 def _raw_predict(models: dict, X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     q = np.column_stack([models[q].predict(X) for q in QUANTILES])
     return q, models["spike"].predict_proba(X)[:, 1]
-
-
-def fit(train: pd.DataFrame) -> dict:
-    cutoff = train.index.max() - pd.Timedelta(days=CALIBRATION_DAYS)
-    proper, calib = train[train.index <= cutoff], train[train.index > cutoff]
-    q, p_spike = _raw_predict(_fit_models(proper), calib[FEATURE_COLUMNS])
-    q = np.sort(q, axis=1)
-    models = _fit_models(train)
-    models["interval_adjust"] = conformal_adjustment(calib["pool_price"], q[:, 0], q[:, 2])
-    models["spike_threshold"] = best_spike_threshold(calib["spike"], p_spike)
-    return models
 
 
 def predict(models: dict, features: pd.DataFrame) -> pd.DataFrame:
