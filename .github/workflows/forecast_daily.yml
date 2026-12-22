@@ -1,13 +1,15 @@
 name: daily-forecast
 
 # Issue today's forecast just after local midnight (06:00 UTC since Alberta moved to
-# permanent UTC-6), then update the accuracy tracker. models.predict does nothing if
-# today's forecast is already stored, so the second schedule is a safe retry.
+# permanent UTC-6), then update the accuracy tracker. GitHub often starts scheduled runs
+# late or drops them, and a forecast made more than 180 minutes after midnight is not
+# scored, so it is scheduled every 30 minutes until 08:55 UTC (175 minutes after
+# midnight). models.predict does nothing once today's forecast is stored, so the extra
+# runs only refresh the tracker.
 on:
   workflow_dispatch:
   schedule:
-    - cron: "25 6 * * *"
-    - cron: "25 8 * * *"   # retry
+    - cron: "25,55 6-8 * * *"
 
 permissions:
   contents: write

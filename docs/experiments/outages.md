@@ -1,5 +1,7 @@
 # Experiment: generator outages as features
 
+> The experiment failed its rule and its code was removed. To rerun it, check out commit `97e009f` and run `python -m models.experiment_outages`.
+
 Experiment: do generator outages known at issue time improve the forecast?
 
 Hypothesis: much of the error comes from supply shocks the model cannot see. The

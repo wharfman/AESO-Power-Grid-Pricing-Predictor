@@ -41,7 +41,7 @@ FEATURE_COLUMNS = [
     "price_zero_share_168h",
 ]
 
-# Candidate features, not model inputs unless adopted (models/experiment_outages.py).
+# Candidate features, not model inputs: tested and rejected (docs/experiments/outages.md).
 OUTAGE_FEATURES = [
     "outage_thermal_mw",
     "available_dispatchable_mw",

@@ -1,5 +1,7 @@
 # Experiment: per-hour band adjustment
 
+> The experiment failed its rule and its code was removed. To rerun it, check out commit `56e440b` and run `python -m models.experiment_band_by_hour`.
+
 Experiment: per-hour conformal band adjustment.
 
 Hypothesis: one band adjustment for all hours over-covers quiet overnight hours

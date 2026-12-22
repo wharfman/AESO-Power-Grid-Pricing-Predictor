@@ -4,6 +4,7 @@
 [![dotnet](https://github.com/wharfman/AESO-Power-Grid-Pricing-Predictor/actions/workflows/dotnet.yml/badge.svg)](https://github.com/wharfman/AESO-Power-Grid-Pricing-Predictor/actions/workflows/dotnet.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 Day-ahead forecasts of the Alberta (AESO) pool price, built as a decision tool for
 gas-fired and oil sands cogeneration sites that both buy and sell power.
@@ -142,3 +143,8 @@ pages read.
 - [x] Live pipeline and accuracy tracker
 - [x] Cogeneration decision layer, Power BI report, .NET API
 - [ ] Databricks port
+
+## License
+
+[MIT](LICENSE). Data comes from the AESO and the Government of Alberta under their own
+terms; see [market notes](docs/market_notes.md).
