@@ -58,11 +58,39 @@ Spike alerts (price > $200/MWh). The baseline alerts when yesterday's same hour 
 
 Full table: `artifacts/backtest_metrics.csv` (regenerate with `python -m models.backtest`).
 
+## Scorecard
+Every backtest ends with a pass/fail scorecard (`models/scorecard.py`, saved to
+`artifacts/scorecard.csv`; rerun alone with `python -m models.scorecard`). Checks run
+by year and by season; range coverage also by local hour. Minimum bars:
+
+| Check | Target |
+|---|---|
+| P50 MAE skill vs best naive baseline (all hours, and spike hours) | > 0 |
+| P10 to P90 coverage | 77% to 83% |
+| Share of hours below P10, and above P90 | 7% to 13% each |
+| Spike Brier skill vs trailing 90-day spike rate (known at issue time) | > 0 |
+| Mean P(spike) / actual spike rate | 0.75 to 1.25 |
+| Spike average precision / spike rate | >= 3 |
+| Spike alert F1 minus "spike same hour yesterday" F1 | > 0 |
+
+Current verdict: **26 fails**. Passing: P50 skill in every year and season, range
+coverage in every year and season, upper edge everywhere. Failing:
+- Spike-hour P50 skill in 2025 (-2%) and 2026 (-1%): worse than baselines on the hours that matter most.
+- Coverage by hour: too wide overnight (~85%, midnight to 5 a.m.), too narrow at 7 p.m. (76.6%).
+  The conformal widening is one dollar amount for every hour. A per-hour adjustment was
+  tested and rejected ([experiments/band_by_hour.md](experiments/band_by_hour.md)): it fixed
+  the evening peak but over-covered almost everywhere (14 of 24 hours above 83%, band 7% wider),
+  because ~90 calibration rows per hour make each adjustment noisy and conservative.
+- Lower edge too low in 2023 and spring (6.3 to 6.7% below P10).
+- Spike probabilities: too high on average in most years and in winter (2.5x), Brier
+  worse than the trailing rate in 2026 and in winter, alert F1 below persistence in 2026.
+
 ## Limitations
 - **Spike alerts are weak now that spikes are rare.** Spikes fell from 18% of hours
   (2023) to 2% (2026). Recency weighting cut the 2026 average P(spike) from 7% to 3%
   (actual 2%) and improved Brier every year, but the 2026 Brier is still worse than a
-  constant rate, and alerts still lose to the same-hour-yesterday baseline in 2025 and 2026.
+  constant rate. On alert F1 the model ties the same-hour-yesterday baseline in 2025
+  (0.187 vs 0.184) and loses in 2026.
   Weighting also lowered 2025 recall (40% to 24%).
 - **A 365-day training window was better on error and calibration** in the same
   experiment (2026 Brier 0.018) but failed the pre-set rule on ranking rare spikes

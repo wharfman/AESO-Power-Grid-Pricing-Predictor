@@ -27,6 +27,9 @@ CALIBRATION_DAYS = 90
 # Spike classifier recency: weight halves every 180 days (adopted). Options tested in
 # models/experiment_spike_recency.py; see docs/experiments/spike_recency.md.
 SPIKE_RECENCY: dict = {"half_life_days": 180}
+# Band adjustment per local hour of day instead of one value: tested and rejected
+# (models/experiment_band_by_hour.py; docs/experiments/band_by_hour.md).
+BAND_BY_HOUR = False
 MODEL_PATH = Path("artifacts/model.joblib")
 
 
@@ -93,12 +96,49 @@ def fit_spike(train: pd.DataFrame, recency: dict | None = None):
     return _fit_spike_classifier(train, recency), best_spike_threshold(calib["spike"], p_calib)
 
 
-def fit(train: pd.DataFrame) -> dict:
+def band_adjustment(calib: pd.DataFrame, p10, p90, by_hour: bool | None = None):
+    """Conformal band adjustment: one float, or an array of 24 indexed by local hour.
+
+    Hours absent from the calibration window fall back to the global value.
+    """
+    by_hour = BAND_BY_HOUR if by_hour is None else by_hour
+    p10, p90 = np.asarray(p10), np.asarray(p90)
+    overall = conformal_adjustment(calib["pool_price"], p10, p90)
+    if not by_hour:
+        return overall
+    hours = calib["hour_local"].to_numpy()
+    y = calib["pool_price"].to_numpy()
+    return np.array([
+        conformal_adjustment(y[hours == h], p10[hours == h], p90[hours == h]) if (hours == h).any() else overall
+        for h in range(24)
+    ])
+
+
+def apply_band_adjustment(p10, p90, hours, adjust) -> tuple[np.ndarray, np.ndarray]:
+    """Widen (or narrow) both edges by `adjust`, a float or a per-local-hour array."""
+    adj = adjust if np.isscalar(adjust) else np.asarray(adjust)[np.asarray(hours)]
+    return np.asarray(p10) - adj, np.asarray(p90) + adj
+
+
+def finalize_quantiles(q: np.ndarray, hours, adjust) -> np.ndarray:
+    """Raw (P10, P50, P90) columns -> sorted, band-adjusted, clipped to market bounds."""
+    q = np.sort(q, axis=1)
+    q[:, 0], q[:, 2] = apply_band_adjustment(q[:, 0], q[:, 2], hours, adjust)
+    return np.clip(np.sort(q, axis=1), 0, 999.99)  # no quantile crossing; market bounds
+
+
+def fit_quantiles_calibrated(train: pd.DataFrame) -> tuple[dict, pd.DataFrame, np.ndarray]:
+    """Quantile models fit on all of `train`, plus calibration-window rows and their
+    sorted quantile predictions from models fit without that window."""
     proper, calib = _split_calibration(train)
     proper_models = _fit_quantiles(proper)
     q = np.sort(np.column_stack([proper_models[q].predict(calib[FEATURE_COLUMNS]) for q in QUANTILES]), axis=1)
-    models = _fit_quantiles(train)
-    models["interval_adjust"] = conformal_adjustment(calib["pool_price"], q[:, 0], q[:, 2])
+    return _fit_quantiles(train), calib, q
+
+
+def fit(train: pd.DataFrame) -> dict:
+    models, calib, q = fit_quantiles_calibrated(train)
+    models["interval_adjust"] = band_adjustment(calib, q[:, 0], q[:, 2])
     models["spike"], models["spike_threshold"] = fit_spike(train)
     return models
 
@@ -110,10 +150,8 @@ def _raw_predict(models: dict, X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]
 
 def predict(models: dict, features: pd.DataFrame) -> pd.DataFrame:
     q, p_spike = _raw_predict(models, features[FEATURE_COLUMNS])
-    q = np.sort(q, axis=1)
-    q[:, 0] -= models["interval_adjust"]
-    q[:, 2] += models["interval_adjust"]
-    q = np.clip(np.sort(q, axis=1), 0, 999.99)  # no quantile crossing; market bounds
+    hours = features["hour_local"].to_numpy()
+    q = finalize_quantiles(q, hours, models["interval_adjust"])
     return pd.DataFrame(
         {
             "p10": q[:, 0],
@@ -121,7 +159,7 @@ def predict(models: dict, features: pd.DataFrame) -> pd.DataFrame:
             "p90": q[:, 2],
             "p_spike": p_spike,
             "spike_alert": (p_spike >= models["spike_threshold"]).astype(int),
-            "interval_adjust": models["interval_adjust"],
+            "interval_adjust": apply_band_adjustment(0.0, 0.0, hours, models["interval_adjust"])[1],
             "spike_threshold": models["spike_threshold"],
         },
         index=features.index,
@@ -135,7 +173,7 @@ def train() -> None:
     MODEL_PATH.parent.mkdir(exist_ok=True)
     joblib.dump(models, MODEL_PATH)
     print(
-        f"trained on {len(data):,} hours, band adjust {models['interval_adjust']:+.1f} $/MWh, "
+        f"trained on {len(data):,} hours, mean band adjust {np.mean(models['interval_adjust']):+.1f} $/MWh, "
         f"spike threshold {models['spike_threshold']:.3f}, saved {MODEL_PATH}"
     )
 

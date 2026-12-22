@@ -13,7 +13,7 @@ from pathlib import Path
 import pandas as pd
 
 from features.build import SPIKE_THRESHOLD, build_features, load_market
-from models import baselines, metrics
+from models import baselines, metrics, scorecard
 from models.train import QUANTILES, fit, predict
 
 PREDICTIONS_PATH = Path("artifacts/backtest_predictions.parquet")
@@ -39,6 +39,10 @@ def walk_forward(data: pd.DataFrame) -> pd.DataFrame:
     test_rows = data.loc[result.index]
     result["same_hour_yesterday"] = baselines.same_hour_yesterday(test_rows)
     result["same_hour_last_week"] = baselines.same_hour_last_week(test_rows)
+    # Spike reference known at issue time: spike rate over the 90 days before it.
+    trailing = data["spike"].rolling(90 * 24, min_periods=30 * 24).mean()
+    asof = result["issue_time"] - pd.Timedelta(hours=1)
+    result["spike_rate_trailing_90d"] = trailing.reindex(asof).to_numpy()
     return result
 
 
@@ -88,6 +92,9 @@ def main() -> None:
     table.to_csv(METRICS_PATH, index=False)
     with pd.option_context("display.width", 200, "display.precision", 3):
         print(table)
+    card = scorecard.scorecard(pred)
+    card.to_csv(scorecard.SCORECARD_PATH, index=False)
+    print(scorecard.summarize(card))
 
 
 if __name__ == "__main__":
