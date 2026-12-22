@@ -25,3 +25,32 @@ def backtest_predictions() -> pd.DataFrame:
 @st.cache_data
 def backtest_metrics() -> pd.DataFrame:
     return pd.read_csv("artifacts/backtest_metrics.csv")
+
+
+# Live tracker files live on the `data` branch (written by .github/workflows/forecast_daily.yml).
+LIVE_DATA_URL = "https://raw.githubusercontent.com/wharfman/AESO-Power-Grid-Pricing-Predictor/data"
+LIVE_START_MONTH = "2026-12"
+
+
+@st.cache_data(ttl=600)
+def live_tracker() -> pd.DataFrame:
+    """All tracker months: local LIVE_DATA_DIR if present, else the data branch on GitHub."""
+    import os
+    from pathlib import Path
+    from urllib.error import HTTPError
+
+    local = Path(os.getenv("LIVE_DATA_DIR", "live_data")) / "tracker"
+    months = pd.period_range(LIVE_START_MONTH, pd.Timestamp.now(tz=TZ).strftime("%Y-%m"), freq="M")
+    frames = []
+    for m in months:
+        path = local / f"{m}.parquet"
+        try:
+            frames.append(pd.read_parquet(path if path.exists() else f"{LIVE_DATA_URL}/tracker/{m}.parquet"))
+        except (HTTPError, FileNotFoundError):
+            continue
+    if not frames:
+        return pd.DataFrame()
+    df = pd.concat(frames).sort_index()
+    df["time_local"] = df.index.tz_convert(TZ)
+    df["date_local"] = df["issue_time"].dt.tz_convert(TZ).dt.date
+    return df

@@ -85,6 +85,18 @@ coverage in every year and season, upper edge everywhere. Failing:
 - Spike probabilities: too high on average in most years and in winter (2.5x), Brier
   worse than the trailing rate in 2026 and in winter, alert F1 below persistence in 2026.
 
+## Live forecasts
+Issued daily at local midnight by `models/predict.py`, retrained each day on all
+settled hours before the issue time, with inputs from a fresh snapshot of AESO's
+7-day wind and solar reports and load forecast. Stored once, never overwritten, with
+the creation time, minutes after issue, whether every key input was present, and
+the code version. Scored by `models/track.py` on settled, on-time (within 180
+minutes), complete forecasts; the scorecard starts after 30 such days.
+
+Train/serve difference: training uses AESO's yearly wind and solar files (horizon
+unknown); live uses the 7-day report as it stood at midnight. Live accuracy will
+show whether that costs anything.
+
 ## Limitations
 - **Spike alerts are weak now that spikes are rare.** Spikes fell from 18% of hours
   (2023) to 2% (2026). Recency weighting cut the 2026 average P(spike) from 7% to 3%

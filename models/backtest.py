@@ -40,9 +40,7 @@ def walk_forward(data: pd.DataFrame) -> pd.DataFrame:
     result["same_hour_yesterday"] = baselines.same_hour_yesterday(test_rows)
     result["same_hour_last_week"] = baselines.same_hour_last_week(test_rows)
     # Spike reference known at issue time: spike rate over the 90 days before it.
-    trailing = data["spike"].rolling(90 * 24, min_periods=30 * 24).mean()
-    asof = result["issue_time"] - pd.Timedelta(hours=1)
-    result["spike_rate_trailing_90d"] = trailing.reindex(asof).to_numpy()
+    result["spike_rate_trailing_90d"] = baselines.trailing_spike_rate(data["spike"], result["issue_time"])
     return result
 
 
@@ -72,18 +70,8 @@ def score_by_year(pred: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def score_live_forecasts():
-    """Compare stored forecasts with settled prices and append to the tracker (phase 2)."""
-    raise NotImplementedError
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--score-live", action="store_true")
-    args = parser.parse_args()
-    if args.score_live:
-        score_live_forecasts()
-        return
+    argparse.ArgumentParser(description=__doc__).parse_args()
     data = build_features(load_market()).dropna(subset=["pool_price"])
     pred = walk_forward(data)
     table = score_by_year(pred)

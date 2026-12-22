@@ -17,3 +17,12 @@ def same_hour_yesterday(features: pd.DataFrame) -> pd.Series:
 
 def same_hour_last_week(features: pd.DataFrame) -> pd.Series:
     return features["price_lag_168h"]
+
+
+def trailing_spike_rate(spike: pd.Series, issue_times: pd.Series) -> pd.Series:
+    """Spike rate over the 90 days before each issue time (known at issue time).
+
+    `spike` is an hourly 0/1 series of settled hours, indexed by UTC hour start.
+    """
+    trailing = spike.rolling(90 * 24, min_periods=30 * 24).mean()
+    return pd.Series(trailing.reindex(issue_times - pd.Timedelta(hours=1)).to_numpy(), index=issue_times.index)

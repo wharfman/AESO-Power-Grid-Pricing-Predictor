@@ -1,14 +1,27 @@
-name: hourly-ingest
+name: hourly-snapshot
 
-# Phase 2 (live pipeline). Uncomment the schedule once ingest/ is implemented.
+# Archive AESO's rolling 7-day wind/solar reports and the load forecast every hour,
+# so we keep what was known when. Prices need no hourly ingest: the API serves history.
 on:
   workflow_dispatch:
-  # schedule:
-  #   - cron: "10 * * * *"   # 10 min past each hour (UTC); AESO settles the prior hour
+  schedule:
+    - cron: "10 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-branch   # shared with daily-forecast so pushes to `data` never race
+  cancel-in-progress: false
 
 jobs:
-  ingest:
+  snapshot:
     runs-on: ubuntu-latest
+    env:
+      AESO_API_KEY: ${{ secrets.AESO_API_KEY }}
+      GITHUB_TOKEN: ${{ github.token }}
+      LIVE_DATA_DIR: live_data
+      PYTHONTZPATH: ""   # use the pinned tzdata package (Alberta permanent UTC-6 since 2026-11-01)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,10 +29,6 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: pip install -e .
-      - name: Pull latest AESO, weather and gas data
-        env:
-          AESO_API_KEY: ${{ secrets.AESO_API_KEY }}
-        run: |
-          python -m ingest.aeso --mode incremental
-          python -m ingest.weather --mode incremental
-          python -m ingest.gas --mode incremental
+      - run: bash .github/scripts/data_branch.sh checkout
+      - run: python -m ingest.live
+      - run: bash .github/scripts/data_branch.sh push "snapshot $(date -u +%Y-%m-%dT%H:%MZ)"

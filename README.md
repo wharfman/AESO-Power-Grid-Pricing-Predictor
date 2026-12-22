@@ -5,7 +5,7 @@ price forecast (P10/P50/P90 and the probability of a price above $200/MWh), tied
 a cogeneration page that shows when to generate, buy, or shift load, and what the
 forecast is worth in dollars.
 
-> Status: phase 1 (historical backtest, model, Streamlit). Screenshot and live link to come.
+> Status: phase 2 (live pipeline) built; live forecasts start once the workflows run. Screenshot and live link to come.
 
 ## Problem
 Gas supplied about 77% of Alberta's 2025 generation, and many oil sands sites run
@@ -48,6 +48,21 @@ against minimum bars; the current model fails 26 checks, mostly on spikes. See t
 Design rules: forecast wind and load only, never actuals; no merit order (published
 about 60 days late); no MAPE (many hours settle at $0); no random splits; results by year.
 
+## Live pipeline
+Two GitHub Actions workflows run the forecast in public:
+- **Hourly** (`ingest_hourly.yml`): snapshots AESO's rolling 7-day wind and solar
+  forecasts and the load forecast, so the record shows what was known when.
+- **Daily** (`forecast_daily.yml`, just after local midnight): rebuilds the warehouse,
+  retrains, issues today's P10/P50/P90 and spike forecast, stores it unchanged, and
+  scores past forecasts against settled prices.
+
+Everything is written to the [`data` branch](../../tree/data), and the app's **Live**
+page reads it from there. Late or incomplete forecasts are shown but not scored.
+
+To enable: add the repository secret `AESO_API_KEY` (Settings → Secrets and
+variables → Actions). To publish the app, deploy `app/Home.py` on
+[Streamlit Community Cloud](https://streamlit.io/cloud).
+
 ## Quick start
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
@@ -70,6 +85,6 @@ Details in [market notes](docs/market_notes.md).
 
 ## Roadmap
 1. ~~Apply-ready: historical data, baselines, one scikit-learn model, Streamlit page, README.~~
-2. Live pipeline: scheduled ingestion, stored forecasts, public accuracy tracker.
+2. ~~Live pipeline: scheduled ingestion, stored forecasts, public accuracy tracker.~~
 3. Oil and gas layer: cogeneration page and Power BI report.
 4. Databricks port.

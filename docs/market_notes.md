@@ -8,11 +8,27 @@
   to 8% (2025) and 11% (2026 to date).
 - Average price fell from $134/MWh (2023) to $63 (2024), $44 (2025) and $34 (2026 to date).
 
+## Alberta time change (November 2026)
+Alberta moved to permanent UTC-6 ("Alberta Time") on 2026-11-01, so clocks no longer
+change. Effects on this project:
+- **Timestamps:** all joins are on UTC, so the data is unaffected. Local-time parsing
+  (the AESO 7-day reports) needs tzdata >= 2026.6; older time zone data would put
+  every winter hour off by one.
+- **Model:** winter 2026-27 is the first winter where local clock time is an hour
+  later relative to the sun than in the training years. Clock-driven demand (work
+  hours) and sun-driven supply (solar) now line up differently in winter, so
+  `hour_local` means something slightly different than in training. Watch winter
+  live accuracy, especially around the morning and evening peaks.
+- **Live forecasts:** local midnight is now 06:00 UTC all year.
+
 ## Data source decisions
 - **Pool price and load:** AESO API gateway (`apimgw.aeso.ca`, `API-KEY` header).
   History back to 2001, so the bulk CSV backfill is not needed.
 - **Wind and solar:** AESO yearly forecast vs actual files (2022 onward), linked
   from the AESO wind and solar forecasting page. No forecast issue time in the files.
+  Live forecasts use AESO's rolling 7-day reports instead, snapshotted hourly with
+  their capture time (assumed hour beginning, Alberta local, like the yearly files;
+  check against the yearly file once AESO posts December 2026).
 - **Weather:** not used yet. Open-Meteo day-ahead forecasts exist for temperature
   from 2021, but for wind only from 2024.
 - **AECO daily gas price:** deferred to phase 3 (cogeneration page). Source and

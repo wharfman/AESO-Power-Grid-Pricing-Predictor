@@ -115,7 +115,7 @@ def summarize(card: pd.DataFrame) -> str:
         passed = int((judged.result == "PASS").sum())
         fails = ", ".join(f"{k} ({v:.3g})" for k, v in zip(judged[judged.result == "FAIL"].group,
                                                            judged[judged.result == "FAIL"].value))
-        mark = "ok  " if passed == len(judged) else "FAIL"
+        mark = "n/a " if judged.empty else ("ok  " if passed == len(judged) else "FAIL")
         lines.append(f"  {mark} {name:<42} by {by:<6} {passed:>2}/{len(judged):<2} target {g.target.iloc[0]:<10}"
                      + (f"  failing: {fails}" if fails else ""))
     judged = card[card.result != "N/A"]
