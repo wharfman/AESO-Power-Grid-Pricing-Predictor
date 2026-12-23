@@ -84,6 +84,10 @@ coverage in every year and season, upper edge everywhere. Failing:
 - Lower edge too low in 2023 and spring (6.3 to 6.7% below P10).
 - Spike probabilities: too high on average in most years and in winter (2.5x), Brier
   worse than the trailing rate in 2026 and in winter, alert F1 below persistence in 2026.
+  Three steadier alert thresholds (fixed 0.5, matched to the spike rate, F1 on 180 days)
+  were tested and rejected ([experiments/spike_threshold.md](experiments/spike_threshold.md)):
+  none beat persistence in 2026, so the 2026 alert problem lies in the probabilities, not
+  the threshold.
 
 ## Live forecasts
 Issued daily at local midnight by `models/predict.py`, retrained each day on all

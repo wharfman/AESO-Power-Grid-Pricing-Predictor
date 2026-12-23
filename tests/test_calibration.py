@@ -29,3 +29,14 @@ def test_best_spike_threshold_separates_classes():
 
 def test_best_spike_threshold_defaults_without_spikes():
     assert best_spike_threshold(np.zeros(10), np.linspace(0, 0.4, 10)) == 0.5
+
+
+def test_rate_matched_threshold_alerts_as_often_as_spikes():
+    from models.experiment_spike_threshold import rate_matched_threshold
+
+    p = np.linspace(0, 1, 100)
+    is_spike = np.zeros(100)
+    is_spike[:5] = 1  # 5% spike hours
+    t = rate_matched_threshold(is_spike, p)
+    assert (p >= t).sum() == 5
+    assert rate_matched_threshold(np.zeros(100), p) == 0.5
