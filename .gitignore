@@ -38,3 +38,4 @@ live_data/
 # .NET
 dotnet/**/bin/
 dotnet/**/obj/
+"CLAUDE.md" 
