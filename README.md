@@ -9,9 +9,10 @@
 Day-ahead forecasts of the Alberta (AESO) pool price, built as a decision tool for
 gas-fired and oil sands cogeneration sites that both buy and sell power.
 
-Each morning it forecasts every hour of the day with a P10–P50–P90 price range and the
-probability of a spike above $200/MWh. It then turns that forecast into a plan
-(generate, buy from the pool, or shift load) and shows what the plan is worth in dollars.
+Every night at midnight it forecasts each hour of the coming day with a P10–P50–P90
+price range and the probability of a spike above $200/MWh. It then turns that forecast
+into a plan (generate, buy from the pool, or shift load) and shows what the plan is worth
+in dollars.
 
 ## Features
 
@@ -27,8 +28,8 @@ probability of a spike above $200/MWh. It then turns that forecast into a plan
   forecast per day, never overwritten. A tracker scores each forecast against settled
   prices.
 - **Two dashboards**: a Streamlit page for the live forecast and its track record, and a
-  Power BI report for the backtest, accuracy and cogeneration savings. An ASP.NET Core
-  API serves the same data as JSON.
+  Power BI report for the backtest, accuracy and cogeneration savings.
+- **.NET API**: an ASP.NET Core API serves the warehouse and the live forecasts as JSON.
 
 ## Results
 
@@ -62,7 +63,8 @@ flowchart LR
     D --> E[point-in-time features]
     E --> F[scikit-learn models]
     F --> G[decision layer]
-    G --> H[Power BI: backtest and savings]
+    F --> H[Power BI: backtest and savings]
+    G --> H
     F -. daily forecasts .-> I[data branch]
     I --> K[Streamlit: live forecast]
     I --> J[.NET API]
@@ -120,10 +122,30 @@ dotnet test dotnet/AlbertaPower.slnx
 
 ### Live pipeline
 
-To run the live forecast from your fork, add the repository secret `AESO_API_KEY`. The
-hourly and daily workflows write to the [`data` branch](../../tree/data), which the
-Streamlit page reads. To publish the page, deploy `app/live.py` on Streamlit Community
-Cloud; it needs no secrets.
+Two GitHub Actions workflows write to the [`data` branch](../../tree/data):
+`ingest_hourly.yml` snapshots AESO's forecasts every hour, and `forecast_daily.yml`
+issues the day's forecast just after midnight and updates the accuracy tracker. To run
+them from your fork, add the repository secret `AESO_API_KEY`.
+
+GitHub starts scheduled runs late or skips them when busy, and a forecast made more than
+three hours after midnight is not scored. To run them on time, trigger them from an
+outside scheduler (for example cron-job.org) with a fine-grained token that has
+**Actions: read and write** on this repository only:
+
+```
+POST https://api.github.com/repos/<owner>/AESO-Power-Grid-Pricing-Predictor/actions/workflows/<workflow file>/dispatches
+Authorization: Bearer <token>
+Accept: application/vnd.github+json
+Content-Type: application/json
+
+{"ref":"main"}
+```
+
+A `204` response means the run started. The built-in schedules stay as a backup: extra
+runs are harmless, because a day's forecast is stored once and never overwritten.
+
+The Streamlit page reads the `data` branch directly, so it needs no secrets. To publish
+it, deploy `app/live.py` on Streamlit Community Cloud.
 
 ## Documentation
 
@@ -139,13 +161,6 @@ Cloud; it needs no secrets.
 - Alberta plans to replace the single pool price with locational prices (expected
   around 2028). That would break this model's target and inputs; see
   [market notes](docs/market_notes.md#restructured-energy-market-locational-pricing).
-
-## Roadmap
-
-- [x] Historical data, baselines, scikit-learn models, backtest
-- [x] Live pipeline and accuracy tracker
-- [x] Cogeneration decision layer, Power BI report, .NET API
-- [ ] Databricks port
 
 ## License
 
