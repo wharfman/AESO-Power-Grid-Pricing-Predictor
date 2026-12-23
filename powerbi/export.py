@@ -1,6 +1,7 @@
 """Export the tables the Power BI report reads to powerbi/data/*.csv.
 
 Run from the repo root after a backtest: python powerbi/export.py
+The report covers the walk-forward backtest only; live forecasts are in the Streamlit app.
 Times are written as UTC (join key) and Alberta local (display), both without offsets.
 `shift_<strategy>` is -1 / 0 / +1: whether that strategy's plan moves flexible load
 out of / into the hour (DEFAULT_SITE.shift_hours per day). The report's DAX
@@ -15,19 +16,21 @@ import shutil
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
-from app.data import all_forecasts
 from decision.dispatch import DEFAULT_GAS, DEFAULT_SITE
 from decision.savings import compare_strategies, plans, summarize
 from decision.spark_spread import gas_by_hour, monthly_gas_daily
 from features.calendar import TZ
 
 OUT = Path("powerbi/data")
+FORECAST_COLUMNS = ["issue_time", "p10", "p50", "p90", "p_spike", "spike_alert", "pool_price",
+                    "same_hour_yesterday", "same_hour_last_week"]
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    pred = all_forecasts()
+    pred = pd.read_parquet("artifacts/backtest_predictions.parquet")[FORECAST_COLUMNS]
     local = pred.index.tz_convert(TZ)
     gas = gas_by_hour(pred.index, monthly_gas_daily(max(local.date)), DEFAULT_GAS)
     for name, plan in plans(DEFAULT_SITE, pred, DEFAULT_GAS).items():

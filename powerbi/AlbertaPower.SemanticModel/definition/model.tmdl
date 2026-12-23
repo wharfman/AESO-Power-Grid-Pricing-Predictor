@@ -2,6 +2,15 @@ model Model
 	culture: en-US
 	defaultPowerBIDataSourceVersion: powerBI_V3
 	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["Forecasts","Backtest Metrics","Scorecard","DataFolder"]
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["DevMode"]
 
 ref table Forecasts
 ref table Date
@@ -15,5 +24,9 @@ ref table 'Gas Price'
 ref table 'Gas Source'
 ref table VOM
 ref table 'Flexible Load'
-ref table 'Live Forecasts'
+ref table DateTableTemplate_b42bf671-70a0-43a7-8bb3-4a43d2891c84
+ref table LocalDateTable_a7220df8-37d9-4780-b15d-c06fed58d327
+ref table LocalDateTable_06156ce0-f39d-4bb4-bab1-8bb31488994b
+
+ref cultureInfo en-US
 

@@ -1,13 +1,16 @@
 /// What-if parameter: Flexible load moved out of the 3 riskiest hours each day, MW.
 table 'Flexible Load'
+	lineageTag: 0c4b051b-9050-4152-a581-a8ae4a9b260b
 
 	/// Selected value, or 10 when none is selected.
 	measure 'Flexible Load Value' = SELECTEDVALUE ( 'Flexible Load'[Flexible Load], 10 )
 		formatString: 0
+		lineageTag: b0983431-1141-42ac-b1dd-7545510edbcf
 
 	column 'Flexible Load'
 		dataType: int64
 		formatString: 0
+		lineageTag: 35207c4b-fdf1-4519-a77b-8f00a89ea695
 		summarizeBy: none
 		sourceColumn: [Flexible Load]
 

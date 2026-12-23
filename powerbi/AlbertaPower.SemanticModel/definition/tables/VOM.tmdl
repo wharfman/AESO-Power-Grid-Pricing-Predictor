@@ -1,13 +1,16 @@
 /// What-if parameter: Variable O&M, $/MWh.
 table VOM
+	lineageTag: 56b7c48e-152a-49ca-a74b-d041481ae5a5
 
 	/// Selected value, or 4 when none is selected.
 	measure 'VOM Value' = SELECTEDVALUE ( 'VOM'[VOM], 4 )
 		formatString: 0.0
+		lineageTag: b8583fd8-3a28-468a-8b93-42ef5e6ea7c8
 
 	column VOM
 		dataType: double
 		formatString: 0.0
+		lineageTag: 61280958-e274-45ad-b845-0d37831c5c07
 		summarizeBy: none
 		sourceColumn: [VOM]
 

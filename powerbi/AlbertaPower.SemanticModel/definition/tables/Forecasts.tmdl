@@ -1,5 +1,6 @@
 /// One row per forecast hour: backtest, then live forecasts. From forecasts.csv.
 table Forecasts
+	lineageTag: 538863dd-0b11-4bd7-8f2f-b216de88f376
 
 	/// Mean absolute error of P50 on settled hours, $/MWh.
 	measure 'Forecast MAE' =
@@ -9,6 +10,7 @@ table Forecasts
 			)
 		formatString: 0.0
 		displayFolder: Accuracy
+		lineageTag: 6111549d-8846-4bc7-8c3d-0d9f670548af
 
 	/// Mean absolute error of the same-hour-yesterday baseline, $/MWh.
 	measure 'Same Hour Yesterday MAE' =
@@ -18,6 +20,7 @@ table Forecasts
 			)
 		formatString: 0.0
 		displayFolder: Accuracy
+		lineageTag: af94c4e4-dfa4-4c88-abbf-526269b452bf
 
 	/// Mean absolute error of the same-hour-last-week baseline, $/MWh.
 	measure 'Same Hour Last Week MAE' =
@@ -27,11 +30,13 @@ table Forecasts
 			)
 		formatString: 0.0
 		displayFolder: Accuracy
+		lineageTag: 5ebddc29-ebb5-4882-b971-76ba2387648d
 
 	/// Share of the baseline error removed by the forecast. Above 0 beats the baseline.
 	measure 'MAE Skill vs Yesterday' = 1 - DIVIDE ( [Forecast MAE], [Same Hour Yesterday MAE] )
 		formatString: 0%
 		displayFolder: Accuracy
+		lineageTag: 35a7cccb-bc86-4cca-af54-8b6aff01366e
 
 	/// Share of settled hours inside the P10 to P90 band. Target 80%.
 	measure 'P10-P90 Coverage' =
@@ -41,72 +46,86 @@ table Forecasts
 			)
 		formatString: 0.0%
 		displayFolder: Accuracy
+		lineageTag: 22f74883-cc94-43d2-95f6-5931a1d27c7d
 
 	/// Settled hours above $200/MWh.
 	measure 'Spike Hours' = COUNTROWS ( FILTER ( Forecasts, Forecasts[pool_price] > 200 ) ) + 0
 		formatString: #,0
 		displayFolder: Spikes
+		lineageTag: 7122b3a9-78c1-42dc-95bc-d5a38705d6e5
 
 	/// Hours the model flagged as likely above $200/MWh.
 	measure 'Spike Alerts' = COUNTROWS ( FILTER ( Forecasts, Forecasts[spike_alert] = 1 ) ) + 0
 		formatString: #,0
 		displayFolder: Spikes
+		lineageTag: bb68e094-7581-4f04-a14f-3632d9548735
 
 	/// Alerts that turned out to be spike hours.
 	measure 'Spike Alert Hits' = COUNTROWS ( FILTER ( Forecasts, Forecasts[spike_alert] = 1 && Forecasts[pool_price] > 200 ) ) + 0
 		formatString: #,0
 		displayFolder: Spikes
+		lineageTag: 50cfcb75-ffab-4951-9826-0419eb6b8e39
 
 	/// Share of alerts that were spikes.
 	measure 'Spike Precision' = DIVIDE ( [Spike Alert Hits], [Spike Alerts] )
 		formatString: 0%
 		displayFolder: Spikes
+		lineageTag: 0a2586bc-d288-49f1-95d0-aedc1cfb5e5a
 
 	/// Share of spikes that were alerted.
 	measure 'Spike Recall' = DIVIDE ( [Spike Alert Hits], [Spike Hours] )
 		formatString: 0%
 		displayFolder: Spikes
+		lineageTag: 479ceb0a-94ef-4ad9-a7da-c92064c21270
 
 	/// Average P10, $/MWh.
 	measure 'Forecast P10' = AVERAGE ( Forecasts[p10] )
 		formatString: 0.00
 		displayFolder: Profile
+		lineageTag: 97dace24-d292-4df5-880b-8809a55c0573
 
 	/// Average P50, $/MWh.
 	measure 'Forecast P50' = AVERAGE ( Forecasts[p50] )
 		formatString: 0.00
 		displayFolder: Profile
+		lineageTag: 171a2e66-7a57-4248-953a-729f0a9ec168
 
 	/// Average P90, $/MWh.
 	measure 'Forecast P90' = AVERAGE ( Forecasts[p90] )
 		formatString: 0.00
 		displayFolder: Profile
+		lineageTag: 6c0302bd-0c66-456e-9f16-f8fe410c0cdd
 
 	/// Average settled pool price, $/MWh.
 	measure 'Actual Price' = AVERAGE ( Forecasts[pool_price] )
 		formatString: 0.00
 		displayFolder: Profile
+		lineageTag: cd9afc6d-2e88-40f7-a440-29a7b8ffa3ba
 
 	/// Average same-hour-yesterday baseline, $/MWh.
 	measure 'Same Hour Yesterday' = AVERAGE ( Forecasts[same_hour_yesterday] )
 		formatString: 0.00
 		displayFolder: Profile
+		lineageTag: 0072f7ba-8ac9-4875-a5c4-b2cd9372c8ea
 
 	/// Average forecast probability that the price exceeds $200/MWh.
 	measure 'Spike Probability' = AVERAGE ( Forecasts[p_spike] )
 		formatString: 0%
 		displayFolder: Profile
+		lineageTag: 87aed9e0-68a1-4808-9811-5a943239e54a
 
 	/// Gas price used, $/GJ: average monthly Alberta market price over the selection,
 	/// or the fixed slider value.
 	measure 'Gas Price Used' = IF ( [Use Monthly Gas], AVERAGE ( Forecasts[gas_monthly] ), [Gas Price Value] )
 		formatString: 0.00
 		displayFolder: Cogeneration
+		lineageTag: e89fd487-190e-4fc2-97f2-5e7063ff074a
 
 	/// Cost to generate one MWh: heat rate x gas + variable O&M, $/MWh.
 	measure 'Fuel Cost' = [Heat Rate Value] * [Gas Price Used] + [VOM Value]
 		formatString: 0.00
 		displayFolder: Cogeneration
+		lineageTag: 0c1a7db6-4cee-4524-8d95-221d29e23977
 
 	/// Site energy cost when the plan follows our forecast (P50 decides the turbine).
 	measure 'Cost: Our Forecast' =
@@ -127,6 +146,7 @@ table Forecasts
 			    )
 		formatString: \$#,0
 		displayFolder: Cogeneration
+		lineageTag: 177d5c8c-f7db-464e-9422-eb003a2986a4
 
 	/// Site energy cost when the plan follows the same hour yesterday.
 	measure 'Cost: Baseline' =
@@ -147,6 +167,7 @@ table Forecasts
 			    )
 		formatString: \$#,0
 		displayFolder: Cogeneration
+		lineageTag: 7132a6a4-d552-43b8-b687-ffac1c368ea9
 
 	/// Site energy cost with actual prices known in advance: the lowest any plan can reach.
 	measure 'Cost: Perfect Foresight' =
@@ -167,21 +188,25 @@ table Forecasts
 			    )
 		formatString: \$#,0
 		displayFolder: Cogeneration
+		lineageTag: fd3afe0f-9a53-4221-b168-479f26250226
 
 	/// Dollars saved by following our forecast instead of the baseline.
 	measure 'Saved vs Baseline' = [Cost: Baseline] - [Cost: Our Forecast]
 		formatString: \$#,0
 		displayFolder: Cogeneration
+		lineageTag: f2162d48-95e4-41b8-8d55-d4904e913957
 
 	/// Dollars perfect foresight would save vs the baseline (upper bound).
 	measure 'Perfect Foresight Savings' = [Cost: Baseline] - [Cost: Perfect Foresight]
 		formatString: \$#,0
 		displayFolder: Cogeneration
+		lineageTag: 2d1ec561-789b-4614-986a-c10d68037edf
 
 	/// Share of the perfect-foresight savings our forecast captures.
 	measure 'Share of Perfect' = DIVIDE ( [Saved vs Baseline], [Perfect Foresight Savings] )
 		formatString: 0%
 		displayFolder: Cogeneration
+		lineageTag: e5cab763-7203-4e91-bf5d-ace7971602fc
 
 	/// Saved vs baseline from the start of the selected period to each date.
 	measure 'Cumulative Saved' =
@@ -190,6 +215,7 @@ table Forecasts
 			    CALCULATE ( [Saved vs Baseline], FILTER ( ALLSELECTED ( 'Date' ), 'Date'[Date] <= _last ) )
 		formatString: \$#,0
 		displayFolder: Cogeneration
+		lineageTag: b08301ba-d36e-4391-8a6d-5959d5f4061d
 
 	/// Perfect-foresight savings from the start of the selected period to each date.
 	measure 'Cumulative Perfect Savings' =
@@ -198,6 +224,7 @@ table Forecasts
 			    CALCULATE ( [Perfect Foresight Savings], FILTER ( ALLSELECTED ( 'Date' ), 'Date'[Date] <= _last ) )
 		formatString: \$#,0
 		displayFolder: Cogeneration
+		lineageTag: 259c7d63-3569-420d-9364-067f63ceffb0
 
 	/// Average planned pool position under our forecast: positive buys, negative sells, MW.
 	measure 'Avg Pool Position (MW)' =
@@ -217,108 +244,180 @@ table Forecasts
 			    )
 		formatString: #,0
 		displayFolder: Cogeneration
+		lineageTag: 0efecb48-9e04-4944-b16e-f64a4f8fe1a8
+
+	/// Plan for one hour under our forecast: turbine setting, pool trade and load move. Blank for more than one hour.
+	measure 'Planned Action' =
+			VAR _fuel = [Fuel Cost]
+			VAR _gen = IF ( [Forecast P50] > _fuel, [Turbine Max Value], [Turbine Min Value] )
+			VAR _shift = AVERAGE ( Forecasts[shift_forecast] )
+			VAR _pos = [Site Load Value] + [Flexible Load Value] * _shift - _gen
+			RETURN
+			    IF (
+			        COUNTROWS ( Forecasts ) = 1,
+			        IF ( _gen = [Turbine Max Value], "Generate at max", "Turbine at min" )
+			            & IF ( _pos >= 0, ", buy ", ", sell " ) & FORMAT ( ABS ( _pos ), "#,0" ) & " MW"
+			            & IF ( _shift < 0, ", move load out", IF ( _shift > 0, ", take moved load", "" ) )
+			    )
+		displayFolder: Cogeneration
+		lineageTag: 83748960-79ce-47c5-b7f1-892ad4bdd46d
+
+	/// Target share of settled hours inside the P10 to P90 range.
+	measure 'Coverage Target' = 0.8
+		formatString: 0%
+		displayFolder: Accuracy
+		lineageTag: a11d0a92-563a-4709-9ee9-943a8d829ea2
 
 	column 'Hour start (UTC)'
 		dataType: dateTime
 		formatString: yyyy-mm-dd hh:nn
+		lineageTag: dc5e542d-48a9-42a5-b22e-a46d531c43ab
 		summarizeBy: none
 		sourceColumn: hour_start_utc
+
+		variation Variation
+			isDefault
+			relationship: 51da4bf1-d78c-4b41-afc0-c3101f981be5
+			defaultHierarchy: LocalDateTable_a7220df8-37d9-4780-b15d-c06fed58d327.'Date Hierarchy'
 
 	column 'Time (local)'
 		dataType: dateTime
 		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 9bb9e9fb-12f4-41d7-8664-136d3be3239a
 		summarizeBy: none
 		sourceColumn: time_local
+
+		variation Variation
+			isDefault
+			relationship: 9f4fc47b-7441-4e0f-8eeb-9b48abfc93d7
+			defaultHierarchy: LocalDateTable_06156ce0-f39d-4bb4-bab1-8bb31488994b.'Date Hierarchy'
 
 	column 'Date (local)'
 		dataType: dateTime
 		formatString: yyyy-mm-dd
+		lineageTag: 0396d9ef-6bd6-4a49-97e1-ced348755d80
 		summarizeBy: none
 		sourceColumn: date_local
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column 'Hour ending'
 		dataType: int64
 		formatString: 0
-		summarizeBy: none
+		lineageTag: 4a9fd3e1-4f97-4f80-afb6-a32d717cf8e7
+		summarizeBy: sum
 		sourceColumn: hour_ending
+
+		annotation SummarizationSetBy = Automatic
 
 	column p10
 		dataType: double
 		formatString: 0.00
-		summarizeBy: none
+		lineageTag: eb9051ff-0bb8-4fa2-bf96-be7f0024d8b4
+		summarizeBy: sum
 		sourceColumn: p10
+
+		annotation SummarizationSetBy = Automatic
 
 	column p50
 		dataType: double
 		formatString: 0.00
-		summarizeBy: none
+		lineageTag: 1b3a79a1-6b6c-41a6-87c2-7e499225a42e
+		summarizeBy: sum
 		sourceColumn: p50
+
+		annotation SummarizationSetBy = Automatic
 
 	column p90
 		dataType: double
 		formatString: 0.00
-		summarizeBy: none
+		lineageTag: be2895ea-61ed-4760-b8e5-66954438789a
+		summarizeBy: sum
 		sourceColumn: p90
+
+		annotation SummarizationSetBy = Automatic
 
 	column p_spike
 		dataType: double
 		formatString: 0.0%
-		summarizeBy: none
+		lineageTag: a8976644-da7e-4a2d-b6fe-2bb104cccc6c
+		summarizeBy: sum
 		sourceColumn: p_spike
+
+		annotation SummarizationSetBy = Automatic
 
 	column spike_alert
 		dataType: int64
 		formatString: 0
-		summarizeBy: none
+		lineageTag: 02f4600a-9008-4ab7-a37b-20aa736e1895
+		summarizeBy: sum
 		sourceColumn: spike_alert
+
+		annotation SummarizationSetBy = Automatic
 
 	column pool_price
 		dataType: double
 		formatString: 0.00
-		summarizeBy: none
+		lineageTag: a0d4f1ff-5466-4418-82da-c9407aee9b16
+		summarizeBy: sum
 		sourceColumn: pool_price
+
+		annotation SummarizationSetBy = Automatic
 
 	column same_hour_yesterday
 		dataType: double
 		formatString: 0.00
-		summarizeBy: none
+		lineageTag: 05e66bd3-8190-48ed-a3a2-67c0610ee28f
+		summarizeBy: sum
 		sourceColumn: same_hour_yesterday
+
+		annotation SummarizationSetBy = Automatic
 
 	column same_hour_last_week
 		dataType: double
 		formatString: 0.00
-		summarizeBy: none
+		lineageTag: 75709874-d3a7-4eb9-8c35-db5aba84ab8d
+		summarizeBy: sum
 		sourceColumn: same_hour_last_week
 
-	column source
-		dataType: string
-		summarizeBy: none
-		sourceColumn: source
+		annotation SummarizationSetBy = Automatic
 
 	column shift_forecast
 		dataType: int64
 		formatString: 0
-		summarizeBy: none
+		lineageTag: ad80238d-372e-441d-968f-9d31d2ec652c
+		summarizeBy: sum
 		sourceColumn: shift_forecast
+
+		annotation SummarizationSetBy = Automatic
 
 	column shift_baseline
 		dataType: int64
 		formatString: 0
-		summarizeBy: none
+		lineageTag: 2c757450-f5d6-443c-b700-09228a3e70cd
+		summarizeBy: sum
 		sourceColumn: shift_baseline
+
+		annotation SummarizationSetBy = Automatic
 
 	column shift_perfect
 		dataType: int64
 		formatString: 0
-		summarizeBy: none
+		lineageTag: d4b0582b-54b7-432e-9432-50cca4539a80
+		summarizeBy: sum
 		sourceColumn: shift_perfect
+
+		annotation SummarizationSetBy = Automatic
 
 	/// Gas price for the hour's gas day from the monthly Alberta market price, $/GJ.
 	column gas_monthly
 		dataType: double
 		formatString: 0.00
-		summarizeBy: none
+		lineageTag: 2240653c-b91a-4ec5-be5d-3f21b3cab0cc
+		summarizeBy: sum
 		sourceColumn: gas_monthly
+
+		annotation SummarizationSetBy = Automatic
 
 	partition Forecasts = m
 		mode: import
@@ -326,7 +425,7 @@ table Forecasts
 				let
 				    Source = Csv.Document(File.Contents(DataFolder & "\forecasts.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
 				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
-				    Kept = Table.SelectColumns(Headers, {"hour_start_utc", "time_local", "date_local", "hour_ending", "p10", "p50", "p90", "p_spike", "spike_alert", "pool_price", "same_hour_yesterday", "same_hour_last_week", "source", "shift_forecast", "shift_baseline", "shift_perfect", "gas_monthly"}),
+				    Kept = Table.SelectColumns(Headers, {"hour_start_utc", "time_local", "date_local", "hour_ending", "p10", "p50", "p90", "p_spike", "spike_alert", "pool_price", "same_hour_yesterday", "same_hour_last_week", "shift_forecast", "shift_baseline", "shift_perfect", "gas_monthly"}),
 				    Nulls = Table.ReplaceValue(Kept, "", null, Replacer.ReplaceValue, Table.ColumnNames(Kept)),
 				    Typed = Table.TransformColumnTypes(Nulls, {
 				    {"hour_start_utc", type datetime},
@@ -341,7 +440,6 @@ table Forecasts
 				    {"pool_price", type number},
 				    {"same_hour_yesterday", type number},
 				    {"same_hour_last_week", type number},
-				    {"source", type text},
 				    {"shift_forecast", Int64.Type},
 				    {"shift_baseline", Int64.Type},
 				    {"shift_perfect", Int64.Type},
@@ -349,4 +447,6 @@ table Forecasts
 				    }, "en-US")
 				in
 				    Typed
+
+	annotation PBI_ResultType = Table
 

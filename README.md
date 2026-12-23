@@ -26,7 +26,9 @@ probability of a spike above $200/MWh. It then turns that forecast into a plan
 - **Live pipeline**: GitHub Actions snapshot AESO forecasts every hour and store one
   forecast per day, never overwritten. A tracker scores each forecast against settled
   prices.
-- **Frontends**: a Power BI report (main), a Streamlit app, and an ASP.NET Core API.
+- **Two dashboards**: a Streamlit page for the live forecast and its track record, and a
+  Power BI report for the backtest, accuracy and cogeneration savings. An ASP.NET Core
+  API serves the same data as JSON.
 
 ## Results
 
@@ -60,11 +62,11 @@ flowchart LR
     D --> E[point-in-time features]
     E --> F[scikit-learn models]
     F --> G[decision layer]
-    G --> H[Power BI / Streamlit]
+    G --> H[Power BI: backtest and savings]
     F -. daily forecasts .-> I[data branch]
+    I --> K[Streamlit: live forecast]
     I --> J[.NET API]
     C --> J
-    J --> H
 ```
 
 | Folder | Contents |
@@ -76,7 +78,7 @@ flowchart LR
 | [`decision/`](decision) | Spark spread, dispatch, savings |
 | [`powerbi/`](powerbi/README.md) | Power BI report (PBIP) and its data export |
 | [`dotnet/`](dotnet/README.md) | C# forecast API and tests |
-| [`app/`](app) | Streamlit app |
+| [`app/`](app) | Streamlit live forecast page |
 
 ## Getting started
 
@@ -105,7 +107,7 @@ python -m models.backtest                             # walk-forward backtest (~
 python -m models.train                                # final model
 
 python powerbi/export.py                              # then open powerbi/AlbertaPower.pbip
-streamlit run app/Home.py
+streamlit run app/live.py                             # live forecast page
 dotnet run --project dotnet/AlbertaPower.Api          # http://localhost:5080
 ```
 
@@ -119,8 +121,9 @@ dotnet test dotnet/AlbertaPower.slnx
 ### Live pipeline
 
 To run the live forecast from your fork, add the repository secret `AESO_API_KEY`. The
-hourly and daily workflows write to the [`data` branch](../../tree/data), which the Live
-pages read.
+hourly and daily workflows write to the [`data` branch](../../tree/data), which the
+Streamlit page reads. To publish the page, deploy `app/live.py` on Streamlit Community
+Cloud; it needs no secrets.
 
 ## Documentation
 

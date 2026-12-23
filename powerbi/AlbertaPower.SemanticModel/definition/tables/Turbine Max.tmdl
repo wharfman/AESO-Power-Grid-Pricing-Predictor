@@ -1,13 +1,16 @@
 /// What-if parameter: Turbine maximum output, MW.
 table 'Turbine Max'
+	lineageTag: 1767fe13-c003-4d1d-aa93-544f154a30b7
 
 	/// Selected value, or 130 when none is selected.
 	measure 'Turbine Max Value' = SELECTEDVALUE ( 'Turbine Max'[Turbine Max], 130 )
 		formatString: 0
+		lineageTag: d50ecff4-9f4a-407a-9fd5-2eb31bdee39e
 
 	column 'Turbine Max'
 		dataType: int64
 		formatString: 0
+		lineageTag: e1036242-718a-4004-813d-b649b65035f1
 		summarizeBy: none
 		sourceColumn: [Turbine Max]
 

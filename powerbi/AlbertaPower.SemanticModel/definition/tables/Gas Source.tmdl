@@ -1,12 +1,15 @@
 /// Gas price source for the cogeneration measures: monthly Alberta market price
 /// (Government of Alberta open data) or the fixed Gas Price slider.
 table 'Gas Source'
+	lineageTag: 1a847fc9-5bec-46d6-917c-2cb35917ea91
 
 	/// True unless "Fixed (slider)" is selected.
 	measure 'Use Monthly Gas' = SELECTEDVALUE ( 'Gas Source'[Gas Source], "Monthly Alberta price" ) = "Monthly Alberta price"
+		lineageTag: 77ab375a-43a6-4dc5-8e07-f8aa398cc77a
 
 	column 'Gas Source'
 		dataType: string
+		lineageTag: b11ba84d-a17a-45f7-ba3d-296adf1f0785
 		summarizeBy: none
 		sourceColumn: [Gas Source]
 

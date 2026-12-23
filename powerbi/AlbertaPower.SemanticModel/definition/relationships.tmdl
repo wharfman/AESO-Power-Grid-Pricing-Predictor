@@ -2,3 +2,13 @@ relationship 'Forecasts to Date'
 	fromColumn: Forecasts.'Date (local)'
 	toColumn: Date.Date
 
+relationship 51da4bf1-d78c-4b41-afc0-c3101f981be5
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Forecasts.'Hour start (UTC)'
+	toColumn: LocalDateTable_a7220df8-37d9-4780-b15d-c06fed58d327.Date
+
+relationship 9f4fc47b-7441-4e0f-8eeb-9b48abfc93d7
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Forecasts.'Time (local)'
+	toColumn: LocalDateTable_06156ce0-f39d-4bb4-bab1-8bb31488994b.Date
+

@@ -3,10 +3,10 @@
   "name": "79de6c1017e88df84119",
   "position": {
     "x": 20,
-    "y": 90,
+    "y": 494,
     "z": 1000,
-    "height": 260,
-    "width": 1240,
+    "height": 214,
+    "width": 612,
     "tabOrder": 1000
   },
   "visual": {
@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "Backtest Metrics.Year",
-              "nativeQueryRef": "Year"
+              "nativeQueryRef": "Year",
+              "displayName": "Year"
             },
             {
               "field": {
@@ -41,21 +42,8 @@
                 }
               },
               "queryRef": "Backtest Metrics.Method",
-              "nativeQueryRef": "Method"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Backtest Metrics"
-                    }
-                  },
-                  "Property": "Hours"
-                }
-              },
-              "queryRef": "Backtest Metrics.Hours",
-              "nativeQueryRef": "Hours"
+              "nativeQueryRef": "Method",
+              "displayName": "Method"
             },
             {
               "field": {
@@ -69,21 +57,8 @@
                 }
               },
               "queryRef": "Backtest Metrics.MAE",
-              "nativeQueryRef": "MAE"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Backtest Metrics"
-                    }
-                  },
-                  "Property": "Pinball"
-                }
-              },
-              "queryRef": "Backtest Metrics.Pinball",
-              "nativeQueryRef": "Pinball"
+              "nativeQueryRef": "MAE",
+              "displayName": "Error $/MWh"
             },
             {
               "field": {
@@ -97,21 +72,8 @@
                 }
               },
               "queryRef": "Backtest Metrics.P10-P90 coverage",
-              "nativeQueryRef": "P10-P90 coverage"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Backtest Metrics"
-                    }
-                  },
-                  "Property": "Spike hours"
-                }
-              },
-              "queryRef": "Backtest Metrics.Spike hours",
-              "nativeQueryRef": "Spike hours"
+              "nativeQueryRef": "P10-P90 coverage",
+              "displayName": "Coverage"
             },
             {
               "field": {
@@ -125,7 +87,8 @@
                 }
               },
               "queryRef": "Backtest Metrics.Spike precision",
-              "nativeQueryRef": "Spike precision"
+              "nativeQueryRef": "Spike precision",
+              "displayName": "Alert precision"
             },
             {
               "field": {
@@ -139,21 +102,8 @@
                 }
               },
               "queryRef": "Backtest Metrics.Spike recall",
-              "nativeQueryRef": "Spike recall"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Backtest Metrics"
-                    }
-                  },
-                  "Property": "Spike Brier"
-                }
-              },
-              "queryRef": "Backtest Metrics.Spike Brier",
-              "nativeQueryRef": "Spike Brier"
+              "nativeQueryRef": "Spike recall",
+              "displayName": "Spikes caught"
             }
           ]
         }
@@ -163,10 +113,25 @@
       "columnHeaders": [
         {
           "properties": {
-            "columnAdjustment": {
-              "expr": {
-                "Literal": {
-                  "Value": "'growToFit'"
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#1A2B3C'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#EEF2F6'"
+                    }
+                  }
                 }
               }
             },
@@ -179,9 +144,200 @@
             }
           }
         }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "grid": [
+        {
+          "properties": {
+            "gridHorizontal": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "gridHorizontalColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#EEF2F6'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#DDE3EA'"
+                    }
+                  }
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            },
+            "width": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dropShadow": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "preset": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Bottom'"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0B1C2C'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "90D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            }
+          }
+        }
+      ],
       "title": [
         {
           "properties": {
@@ -195,7 +351,77 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Metrics by year'"
+                  "Value": "'Whole backtest by year'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#1A2B3C'"
+                    }
+                  }
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Model vs the two simple guesses. Not filtered by the dates.'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#5B6B7C'"
+                    }
+                  }
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
                 }
               }
             }

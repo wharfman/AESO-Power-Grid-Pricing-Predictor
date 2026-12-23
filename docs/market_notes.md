@@ -47,8 +47,9 @@ change. Effects on this project:
 - **AECO daily gas price:** no ingested source (decided December 2026). The daily
   AECO index belongs to ICE NGX and is licensed through NGX, NGI and Platts; free
   pages (for example Gas Alberta's) show only the current and prior month, with no
-  download or reuse rights. The user's own daily AECO CSV (`date`, `price`; gas day
-  08:00 to 08:00 Alberta time) can still be uploaded on the cogeneration page.
+  download or reuse rights. `decision.spark_spread.read_daily_gas` still parses the
+  user's own daily AECO CSV (`date`, `price`; gas day 08:00 to 08:00 Alberta time),
+  but no dashboard offers the upload since the Streamlit cogeneration page was removed.
 - **Monthly gas price (used):** the Government of Alberta's *Monthly reference price
   calculations* (open.alberta.ca, one PDF a month from 2018, Open Government Licence -
   Alberta) give the monthly "Alberta Market Price from NGX" (NIT, $/GJ) and the Gas

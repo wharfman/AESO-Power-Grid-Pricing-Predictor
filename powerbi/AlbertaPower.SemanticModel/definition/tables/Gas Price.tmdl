@@ -1,13 +1,16 @@
 /// What-if parameter: AECO gas price, $/GJ.
 table 'Gas Price'
+	lineageTag: 41e84b7f-f383-4992-85f2-c78b59b928c8
 
 	/// Selected value, or 2 when none is selected.
 	measure 'Gas Price Value' = SELECTEDVALUE ( 'Gas Price'[Gas Price], 2 )
 		formatString: 0.00
+		lineageTag: 62ab036d-ff65-4c32-a6fa-90279f51152a
 
 	column 'Gas Price'
 		dataType: double
 		formatString: 0.00
+		lineageTag: 77ec5290-8e0a-4fb6-82eb-0a233343684c
 		summarizeBy: none
 		sourceColumn: [Gas Price]
 

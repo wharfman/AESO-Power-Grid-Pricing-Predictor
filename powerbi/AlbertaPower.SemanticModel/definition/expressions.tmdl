@@ -1,7 +1,7 @@
 /// Folder holding the CSVs written by `python powerbi/export.py`. Change it under
 /// Transform data > Edit parameters if the repo lives elsewhere.
 expression DataFolder = "C:\Projects\AESO-Power-Grid-Pricing-Predictor\powerbi\data" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: f5f89bbb-0f69-43c8-a625-691064775cb2
 
-/// Base URL of the forecast API (dotnet/AlbertaPower.Api), ending in a slash. Local default:
-/// `dotnet run --project dotnet/AlbertaPower.Api`. Set it to the Azure App Service URL once deployed.
-expression ApiBaseUrl = "http://localhost:5080/" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	annotation PBI_ResultType = Text
+

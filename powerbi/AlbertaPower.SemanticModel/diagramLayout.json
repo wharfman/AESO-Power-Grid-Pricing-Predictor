@@ -1,0 +1,178 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 568,
+            "y": 25
+          },
+          "nodeIndex": "Backtest Metrics",
+          "nodeLineageTag": "2b91839e-50c5-4670-a817-b8bc470c59fb",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 334,
+            "y": 37
+          },
+          "nodeIndex": "Date",
+          "nodeLineageTag": "c5d7e75b-f9cd-493c-b96c-b061799467c3",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 852,
+            "y": 63
+          },
+          "nodeIndex": "Flexible Load",
+          "nodeLineageTag": "0c4b051b-9050-4152-a581-a8ae4a9b260b",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": -25
+          },
+          "nodeIndex": "Forecasts",
+          "nodeLineageTag": "538863dd-0b11-4bd7-8f2f-b216de88f376",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1136,
+            "y": 63
+          },
+          "nodeIndex": "Gas Price",
+          "nodeLineageTag": "41e84b7f-f383-4992-85f2-c78b59b928c8",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1420,
+            "y": 63
+          },
+          "nodeIndex": "Gas Source",
+          "nodeLineageTag": "1a847fc9-5bec-46d6-917c-2cb35917ea91",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1704,
+            "y": 63
+          },
+          "nodeIndex": "Heat Rate",
+          "nodeLineageTag": "4580dc19-9369-4a6f-b483-1744043977dc",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2272,
+            "y": 63
+          },
+          "nodeIndex": "Scorecard",
+          "nodeLineageTag": "9a4b914c-79a8-45ff-a61c-18ffc3cc0b6b",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2556,
+            "y": 63
+          },
+          "nodeIndex": "Site Load",
+          "nodeLineageTag": "95f4a5d5-c18a-497a-8ad7-77092cf9d171",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2840,
+            "y": 63
+          },
+          "nodeIndex": "Turbine Max",
+          "nodeLineageTag": "1767fe13-c003-4d1d-aa93-544f154a30b7",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 3124,
+            "y": 63
+          },
+          "nodeIndex": "Turbine Min",
+          "nodeLineageTag": "6e588f29-9433-436d-9473-667f4706831b",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 3408,
+            "y": 63
+          },
+          "nodeIndex": "VOM",
+          "nodeLineageTag": "56b7c48e-152a-49ca-a74b-d041481ae5a5",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

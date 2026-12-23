@@ -1,7 +1,7 @@
 # Forecast API (.NET)
 
 A C# / .NET 10 solution that serves the warehouse and the live forecasts over HTTP. It
-runs locally and feeds the Power BI **Live** page.
+runs locally and serves JSON to any client; the dashboards read their files directly.
 
 | Project | Purpose |
 |---|---|

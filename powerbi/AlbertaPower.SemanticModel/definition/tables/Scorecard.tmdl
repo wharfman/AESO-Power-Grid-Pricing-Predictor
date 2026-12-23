@@ -1,34 +1,41 @@
 /// Pass/fail benchmarks by year, season and hour. From scorecard.csv.
 table Scorecard
+	lineageTag: 9a4b914c-79a8-45ff-a61c-18ffc3cc0b6b
 
 	column Check
 		dataType: string
+		lineageTag: aeb1aa47-1ab8-4e38-943f-3b7ca017ebe8
 		summarizeBy: none
 		sourceColumn: check
 
 	column By
 		dataType: string
+		lineageTag: 091f3bdf-d34d-46a6-b4d1-d25405bbf1fd
 		summarizeBy: none
 		sourceColumn: by
 
 	column Group
 		dataType: string
+		lineageTag: a40a0243-6e4f-47c1-9873-0bd44474ce91
 		summarizeBy: none
 		sourceColumn: group
 
 	column Value
 		dataType: double
 		formatString: 0.000
+		lineageTag: 73063c98-3830-418c-8024-259066519997
 		summarizeBy: none
 		sourceColumn: value
 
 	column Target
 		dataType: string
+		lineageTag: a55de40a-7bae-4248-a66c-f20df098ed22
 		summarizeBy: none
 		sourceColumn: target
 
 	column Result
 		dataType: string
+		lineageTag: 0029af4b-b238-4c3b-8cd2-afbd520548f9
 		summarizeBy: none
 		sourceColumn: result
 
@@ -50,4 +57,6 @@ table Scorecard
 				    }, "en-US")
 				in
 				    Typed
+
+	annotation PBI_ResultType = Table
 
